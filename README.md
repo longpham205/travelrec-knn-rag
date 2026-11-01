@@ -49,13 +49,14 @@ Gợi ý khách sạn trên tập test ViHoRec (798 người dùng; tham số ch
 |---|---|---|---|---|
 | Toàn cục (535 KS) | MostPop | 0.110 | [0.089, 0.133] | |
 | | UserKNN (k=50, cosine) | 0.130 | [0.108, 0.154] | 0.08 |
-| | ItemKNN (k=100, jaccard) | 0.088 | [0.069, 0.108] | 0.06 |
+| | ItemKNN (k=200, cosine, shrink=20) | 0.107 | [0.086, 0.128] | 0.74 |
 | Theo thành phố | MostPop | 0.378 | [0.345, 0.412] | |
 | | UserKNN (k=50, cosine) | **0.520** | [0.485, 0.554] | < 0.001 |
-| | ItemKNN (k=100, jaccard) | 0.441 | [0.406, 0.475] | < 0.001 |
+| | ItemKNN (k=200, cosine, shrink=20) | 0.479 | [0.444, 0.513] | < 0.001 |
 
-Số toàn cục khớp với bài báo ViHoRec. Khi đã biết điểm đến, cả hai mô hình KNN vượt MostPop rõ rệt
-([ADR-0004](docs/adr/0004-hai-kich-ban-danh-gia.md)).
+Số toàn cục khớp với bài báo ViHoRec (MostPop khớp tuyệt đối, kể cả từng nhóm độ dài lịch sử). Khi đã biết điểm đến,
+cả hai mô hình KNN vượt MostPop rõ rệt ([ADR-0004](docs/adr/0004-hai-kich-ban-danh-gia.md)). Chia nhỏ theo độ dài
+lịch sử và theo thành phố: [docs/results/](docs/results/).
 
 ## Tài liệu
 

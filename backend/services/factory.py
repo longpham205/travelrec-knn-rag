@@ -21,7 +21,7 @@ def build_recommender(cfg: dict) -> HotelRecommender:
     return HotelRecommender(
         data.hotels,
         data.matrix("train", "val", "test"),
-        {"UserKNN": UserKNN(k=50), "ItemKNN": ItemKNN(k=50), "MostPop": MostPop()},
+        {"UserKNN": UserKNN(k=50), "ItemKNN": ItemKNN(k=200, shrink=20), "MostPop": MostPop()},
     )
 
 

@@ -17,7 +17,10 @@ recsys:
   grid:
     k: [10, 20, 50, 100, 200]
     sim: [cosine, jaccard]
+    shrink: [0, 5, 20]   # cộng vào mẫu số độ tương đồng: giảm tin cậy cho cặp có ít điểm chung
   bootstrap: {n: 10000, seed: 42}
+  # Nhóm người dùng theo số lượt trong train, giống bài báo ViHoRec (reports/short_history.json)
+  history_buckets: [[2, 2], [3, 4], [5, 10], [11, null]]
 
 # 9 thành phố có trong ViHoRec. Tên khoá phải trùng cột `location` của hotels.csv.
 cities:

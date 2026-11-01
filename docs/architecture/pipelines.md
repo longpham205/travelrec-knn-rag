@@ -22,15 +22,17 @@ Chạy riêng vài bước: `bin\pipeline.bat 04 06`. Log mỗi bước ghi vào
 | `02_fetch_wiki` | danh sách trang trong config | `data/raw/wiki/*.json` | bảng số từ mỗi trang, 27/27 trang |
 | `03_build_chunks` | `data/raw/wiki/` | `data/processed/chunks.jsonl` | bảng số đoạn theo thành phố × nguồn |
 | `04_generate_qa` | `chunks.jsonl`, key của LLM đang chọn | `data/eval/qa_generated.jsonl` | đọc thử vài chục câu; chạy lại thì bỏ qua đoạn đã làm |
-| `05_eval_recsys` | `data/raw/vihorec/` | `docs/results/recsys_results.*`, `recsys_tuning.csv` | số toàn cục khớp bài báo |
+| `05_eval_recsys` | `data/raw/vihorec/` | `docs/results/recsys_{results,tuning,by_history,by_city}.*` | số toàn cục khớp bài báo |
 | `06_eval_rag` | `chunks.jsonl`, `data/eval/qa_*.jsonl` | `docs/results/rag_retrieval.csv` | |
 
 ## Chi tiết bước 05 (đánh giá gợi ý)
 
 1. Chọn tham số trên **val** (lịch sử = train): k ∈ {10, 20, 50, 100, 200}, độ đo ∈ {cosine, jaccard},
-   theo Recall@10 toàn cục.
+   shrinkage ∈ {0, 5, 20}, theo Recall@10 toàn cục. Bằng điểm thì giữ cấu hình đứng trước trong lưới.
 2. Chấm **test một lần** (lịch sử = train) với tham số đã chọn, ở hai kịch bản: toàn cục và theo thành phố.
 3. Mỗi mô hình: Recall@5/10/20, NDCG@5/10/20, MRR; CI 95% bootstrap cho Recall@10; p-value Wilcoxon so với MostPop.
+4. Chia nhỏ Recall@10 theo số lượt trong train (nhóm 2, 3–4, 5–10, 11+ như bài báo) → `recsys_by_history.*`,
+   và theo thành phố của khách sạn cần đoán → `recsys_by_city.*`.
 
 Không gợi ý lại khách sạn đã có trong lịch sử. Chỉ có một khách sạn đúng mỗi người, nên IDCG = 1.
 

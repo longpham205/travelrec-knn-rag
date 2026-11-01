@@ -2,6 +2,21 @@
 
 Ghi mới nhất lên trên. Mỗi mục: làm gì, kết quả (kèm số nếu có), vấn đề còn lại.
 
+## 01/11/2026 (đêm): hoàn thiện phần KNN (giai đoạn 2)
+
+- Thêm shrinkage {0, 5, 20} vào lưới chọn tham số. UserKNN giữ nguyên (k=50, cosine, shrink=0). ItemKNN tốt lên:
+  k=200, cosine, shrink=20 → R@10 toàn cục 0.088 → 0.107 (vượt ItemKNN của bài báo 0.0865), theo thành phố
+  0.441 → 0.479. Web demo đổi ItemKNN theo tham số mới.
+- Chia theo số lượt trong train (nhóm như bài báo): **MostPop khớp tuyệt đối với bài báo ở cả 4 nhóm**
+  (0.1148 / 0.0813 / 0.0969 / 0.1476); UserKNN gần khớp (0.137 / 0.129 / 0.122 / 0.133 so với 0.131 / 0.124 /
+  0.128 / 0.133).
+- UserKNN hơn MostPop rõ nhất ở người dùng 3–4 lượt (0.129 so với 0.081); ở nhóm 11+ lượt MostPop lại cao hơn
+  (0.148 so với 0.133) ở kịch bản toàn cục.
+- Theo thành phố (toàn cục): gần như toàn bộ điểm của MostPop đến từ Vũng Tàu (0.337), các thành phố khác gần 0,
+  vì khách sạn phổ biến nhất đều ở Vũng Tàu. UserKNN rải đều hơn (Phú Quốc 0.131, Nha Trang 0.097).
+  Ở kịch bản theo thành phố, UserKNN vượt MostPop ở **cả 9 thành phố**. Hội An chênh nhiều nhất (0.794 so với
+  0.441) nhưng chỉ có 34 người nên dao động lớn.
+
 ## 01/11/2026 (khuya): thành phần RAG thay được bằng config
 
 - Thêm registry và adapter: LLM (Gemini, OpenAI, Claude, Groq, OpenRouter, DeepSeek, Ollama, tương thích OpenAI),

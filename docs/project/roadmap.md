@@ -9,7 +9,7 @@ Trạng thái: ✅ xong · 🟡 đang làm / còn thiếu · ⬜ chưa bắt đ�
 |---|---|---|---|---|
 | 0 | Khung dự án | cấu trúc thư mục, config, logger, bin/, test, docs | test pass, ruff sạch | ✅ |
 | 1 | ViHoRec + baseline | tải dữ liệu, EDA, Random/MostPop, chỉ số | MostPop R@10 ≈ 0.110 như bài báo | ✅ |
-| 2 | KNN | UserKNN/ItemKNN, chọn tham số trên val, CI, Wilcoxon | UserKNN ≈ 0.129 toàn cục; bảng hai kịch bản | 🟡 còn phân tích theo độ dài lịch sử, shrinkage |
+| 2 | KNN | UserKNN/ItemKNN, chọn tham số (k, độ đo, shrinkage) trên val, CI, Wilcoxon, chia theo độ dài lịch sử và thành phố | UserKNN ≈ 0.129 toàn cục; bảng hai kịch bản | ✅ |
 | 3 | Kho tài liệu | lấy wiki 9 thành phố, chia đoạn | đủ tài liệu cho cả 9 thành phố | 🟡 Phan Thiết, Quy Nhơn mỏng |
 | 4 | Bộ câu hỏi | LLM sinh, nhóm duyệt, tự viết, câu ngoài phạm vi | ≥150 câu đã duyệt, có tỉ lệ loại | ⬜ sẵn sàng chạy |
 | 5 | Tìm kiếm | BM25, Dense, Hybrid, (reranker) | bảng Hit@K/MRR so sánh | ⬜ |
@@ -23,8 +23,8 @@ Xem [results/recsys_results.md](../results/recsys_results.md). Tóm tắt Recall
 
 | Kịch bản | MostPop | UserKNN | ItemKNN |
 |---|---|---|---|
-| Toàn cục (535 khách sạn) | 0.110 | 0.130 (p = 0.08) | 0.088 |
-| Theo thành phố | 0.378 | 0.520 (p < 0.001) | 0.441 (p < 0.001) |
+| Toàn cục (535 khách sạn) | 0.110 | 0.130 (p = 0.08) | 0.107 (p = 0.74) |
+| Theo thành phố | 0.378 | 0.520 (p < 0.001) | 0.479 (p < 0.001) |
 
 ## Rủi ro
 
