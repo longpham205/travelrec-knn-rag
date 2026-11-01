@@ -5,11 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tư vấn du lịch Việt Nam</title>
   <link rel="stylesheet" href="css/style.css">
+  <script>
+    // Áp chủ đề đã lưu trước khi trang hiện ra, tránh nháy sai màu
+    try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
 </head>
 <body>
   <header>
-    <h1>Tư vấn du lịch Việt Nam</h1>
-    <p>Hỏi đáp bằng RAG trên Wikivoyage/Wikipedia · Gợi ý khách sạn bằng KNN trên dữ liệu ViHoRec</p>
+    <div>
+      <h1>Tư vấn du lịch Việt Nam</h1>
+      <p>Hỏi đáp bằng RAG trên Wikivoyage/Wikipedia · Gợi ý khách sạn bằng KNN trên dữ liệu ViHoRec</p>
+    </div>
+    <button id="theme-toggle" class="theme-toggle" type="button"></button>
   </header>
 
   <main>
