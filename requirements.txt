@@ -14,5 +14,6 @@ google-genai>=1.0
 openai>=1.40
 anthropic>=2.0
 
-# Embedding, reranker và chunking semantic chạy tại máy (nặng vì kéo theo PyTorch, cài khi cần):
-# sentence-transformers>=3.0
+# Embedding, reranker và chunking semantic chạy tại máy; retriever mặc định (dense e5-base) cần thư viện này.
+# Nặng vì kéo theo PyTorch (~1–2 GB); chạy được trên CPU.
+sentence-transformers>=3.0

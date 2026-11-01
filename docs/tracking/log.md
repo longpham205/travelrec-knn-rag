@@ -2,6 +2,15 @@
 
 Ghi mới nhất lên trên. Mỗi mục: làm gì, kết quả (kèm số nếu có), vấn đề còn lại.
 
+## 02/11/2026: kho tài liệu đầy đủ hơn, so sánh cách tìm kiếm (giai đoạn 3, 5)
+
+- Trang Wikipedia "Nha Trang", "Vũng Tàu", "Phan Thiết", "Quy Nhơn" chỉ còn mô tả phường sau sắp xếp hành chính;
+  thêm bài "<tên> (thành phố)" và trang Mũi Né. Kho: 27 → 34 trang, 1.021 → 1.267 đoạn; Phan Thiết 14 → 91 đoạn.
+  Giữ trang phường vì 5 câu hỏi đánh giá sinh từ đó. Script chỉ chia đoạn các trang có trong config.
+- Cài sentence-transformers (PyTorch CPU). Chạy 10 cấu hình trên 186 câu: dense e5-base tốt nhất trong nhóm nhanh
+  (Hit@5 0.48 / 0.62), rerank MRR cao nhất nhưng 1,3 s/câu, hybrid RRF kém dense. Chọn dense e5-base cho web
+  (ADR-0008). Câu "Đi Đà Lạt nên ăn món gì?": BM25 xếp "Hội An > Lưu ý" đầu, dense trả "Đà Lạt > Ẩm thực".
+
 ## 01/11/2026 (khuya): biến thể cho phép gợi ý lại, sinh bộ câu hỏi
 
 - Nhóm chọn: giữ protocol loại khách sạn đã ở cho bảng chính, thêm bảng phụ cho phép gợi ý lại

@@ -10,9 +10,9 @@ Trạng thái: ✅ xong · 🟡 đang làm / còn thiếu · ⬜ chưa bắt đ�
 | 0 | Khung dự án | cấu trúc thư mục, config, logger, bin/, test, docs | test pass, ruff sạch | ✅ |
 | 1 | ViHoRec + baseline | tải dữ liệu, EDA, Random/MostPop, chỉ số | MostPop R@10 ≈ 0.110 như bài báo | ✅ |
 | 2 | KNN | UserKNN/ItemKNN, chọn tham số (k, độ đo, shrinkage) trên val, CI, Wilcoxon, chia theo độ dài lịch sử và thành phố | UserKNN ≈ 0.129 toàn cục; bảng hai kịch bản | ✅ |
-| 3 | Kho tài liệu | lấy wiki 9 thành phố, chia đoạn | đủ tài liệu cho cả 9 thành phố | 🟡 Phan Thiết, Quy Nhơn mỏng |
+| 3 | Kho tài liệu | lấy wiki 9 thành phố, chia đoạn | đủ tài liệu cho cả 9 thành phố | ✅ 34 trang, 1.267 đoạn |
 | 4 | Bộ câu hỏi | LLM sinh, nhóm duyệt, tự viết, câu ngoài phạm vi | ≥150 câu đã duyệt, có tỉ lệ loại | 🟡 186 câu do LLM sinh (Gemini 84, Claude độc lập 102), chưa duyệt |
-| 5 | Tìm kiếm | BM25, Dense, Hybrid, (reranker) | bảng Hit@K/MRR so sánh | ⬜ |
+| 5 | Tìm kiếm | BM25, TF-IDF, Dense, Hybrid, rerank, cách chia đoạn | bảng Hit@K/MRR so sánh | ✅ chọn dense e5-base (ADR-0008) |
 | 6 | Sinh câu trả lời | prompt, so sánh LLM, chấm câu trả lời | bảng F1, độ bám tài liệu, tỉ lệ từ chối | ⬜ |
 | 7 | API + web | endpoint, giao diện, nối hai phần | integration test pass, demo end-to-end | ✅ chạy thật với Gemini |
 | 8 | Báo cáo | notebook kết quả, README, slide | chạy lại từ đầu ra đúng số | ⬜ |

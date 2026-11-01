@@ -12,6 +12,7 @@ Không sửa ADR đã chấp nhận; muốn đổi thì viết ADR mới và ghi
 | [0005](0005-kho-rag-tu-wikivoyage-wikipedia.md) | Kho RAG từ Wikivoyage và Wikipedia | Chấp nhận |
 | [0006](0006-sinh-cau-tra-loi-bang-gemini.md) | Gemini sinh câu trả lời; giao diện HTML thuần | Phần Gemini thay bởi 0007 |
 | [0007](0007-thanh-phan-rag-thay-duoc-bang-config.md) | Mọi thành phần RAG (LLM, embedding, retriever, chunking) thay được bằng config | Chấp nhận |
+| [0008](0008-retriever-mac-dinh-dense-e5-base.md) | Retriever mặc định của web: dense multilingual-e5-base | Chấp nhận |
 
 Mẫu cho ADR mới:
 

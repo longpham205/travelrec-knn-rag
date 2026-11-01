@@ -12,7 +12,8 @@ cfg = load_config()
 log = get_logger("03_build_chunks", cfg["paths"]["logs"] / "03_build_chunks.log")
 rag = cfg["rag"]
 log.info("Chia đoạn: %s", rag["chunking"])
-chunks = chunk_pages(load_pages(cfg["paths"]["wiki"]), build_chunker(rag["chunking"], rag["embedding"]))
+pages = load_pages(cfg["paths"]["wiki"], cfg["cities"])
+chunks = chunk_pages(pages, build_chunker(rag["chunking"], rag["embedding"]))
 
 out = cfg["paths"]["processed"] / "chunks.jsonl"
 write_jsonl(out, chunks)

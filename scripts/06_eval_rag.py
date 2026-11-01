@@ -12,6 +12,7 @@ Dùng:
 
 import argparse
 import json
+import time
 
 import numpy as np
 import pandas as pd
@@ -44,9 +45,26 @@ if not files:
 questions = {
     f.name: [q for q in read_jsonl(f) if q.get("question") and q.get("gold_text")] for f in files
 }
-pages = load_pages(cfg["paths"]["wiki"])
+pages = load_pages(cfg["paths"]["wiki"], cfg["cities"])
 ctx = RetrieverContext(embedding=rag["embedding"], llm=rag["llm"], cache_dir=cfg["paths"]["processed"])
 chunk_cache: dict[str, list[dict]] = {}
+
+out_csv = cfg["paths"]["results"] / "rag_retrieval.csv"
+out_csv.parent.mkdir(parents=True, exist_ok=True)
+# Chạy một phần (--exp) thì giữ kết quả cũ của các thí nghiệm khác
+previous = pd.read_csv(out_csv) if args.exp and out_csv.exists() else pd.DataFrame()
+if not previous.empty:  # bỏ dòng sắp chạy lại và dòng của thí nghiệm đã xoá khỏi config
+    keep = previous["thí nghiệm"].isin(rag["experiments"]) & ~previous["thí nghiệm"].isin(experiments)
+    previous = previous[keep]
+
+
+def save(rows: list[dict]) -> None:
+    table = pd.concat([previous, pd.DataFrame(rows)], ignore_index=True)
+    table.to_csv(out_csv, index=False)
+    lines = ["| " + " | ".join(table.columns) + " |", "|" + "---|" * len(table.columns)]
+    lines += ["| " + " | ".join(str(v) for v in r) + " |" for r in table.itertuples(index=False)]
+    out_csv.with_suffix(".md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
 
 rows = []
 for name, exp in experiments.items():
@@ -63,19 +81,18 @@ for name, exp in experiments.items():
         continue
     log.info("%s: %d đoạn, retriever %s", name, len(chunks), retriever_spec)
     for fname, qs in questions.items():
-        rel = []
+        rel, start = [], time.perf_counter()
         for q in qs:
             hits = retriever.search(q["question"], max(KS))
             rel.append([is_relevant(chunks[h.index], q["gold_page"], q["gold_text"]) for h in hits])
+        ms = (time.perf_counter() - start) * 1000 / max(len(qs), 1)
         row = {"thí nghiệm": name, "bộ câu hỏi": fname, "n": len(qs), "số đoạn": len(chunks)}
         for k in KS:
             row[f"Hit@{k}"] = round(float(np.mean([hit_at_k(r, k) for r in rel])), 4) if rel else None
         row["MRR"] = round(float(np.mean([reciprocal_rank(r) for r in rel])), 4) if rel else None
+        row["ms/câu"] = round(ms, 1)
         rows.append(row)
+    save(rows)  # ghi sau mỗi thí nghiệm, để chạy dở vẫn giữ được kết quả
 
-table = pd.DataFrame(rows)
-out = cfg["paths"]["results"] / "rag_retrieval.csv"
-out.parent.mkdir(parents=True, exist_ok=True)
-table.to_csv(out, index=False)
-log.info("Kết quả tìm kiếm:\n%s", table.to_string(index=False))
-log.info("Đã ghi %s", out)
+log.info("Kết quả tìm kiếm:\n%s", pd.DataFrame(rows).to_string(index=False))
+log.info("Đã ghi %s", out_csv)

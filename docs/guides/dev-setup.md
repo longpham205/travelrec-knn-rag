@@ -15,7 +15,7 @@ cd <thư mục repo>
 bin\setup.bat
 ```
 
-`setup.bat` tạo `.venv`, cài thư viện, cài `backend` ở chế độ editable, và tạo `.env` từ `.env.example`.
+`setup.bat` tạo `.venv`, cài thư viện (lần đầu khá lâu vì có PyTorch), cài `backend` ở chế độ editable, và tạo `.env` từ `.env.example`.
 Mở `.env`, điền key của nhà cung cấp bạn dùng (không cần điền hết).
 
 ```bat
@@ -42,7 +42,7 @@ rồi điền `ANTHROPIC_API_KEY` vào `.env` và khởi động lại server.
 | OpenAI, Groq, OpenRouter, DeepSeek | có sẵn (`openai`) | `OPENAI_API_KEY`, `GROQ_API_KEY`, … |
 | Claude | có sẵn (`anthropic`) | `ANTHROPIC_API_KEY` |
 | Ollama tại máy | cài Ollama, `ollama pull <model>` | không cần (đặt `OLLAMA_BASE_URL` nếu khác mặc định) |
-| Embedding / reranker chạy tại máy | `pip install sentence-transformers` (kéo theo PyTorch, khoảng 1–2 GB) | không cần |
+| Embedding / reranker chạy tại máy (retriever mặc định cần) | có sẵn trong `requirements.txt` (kéo theo PyTorch, khoảng 1–2 GB); model tải về bộ nhớ đệm Hugging Face lần đầu | không cần |
 
 Sinh bộ câu hỏi đánh giá (tốn quota LLM): `bin\pipeline.bat 04`.
 

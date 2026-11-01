@@ -57,8 +57,20 @@ def page_path(out_dir: Path, site: str, lang: str, title: str) -> Path:
     return out_dir / f"{site}_{lang}_{slugify(title)}.json"
 
 
-def load_pages(wiki_dir: Path) -> list[dict]:
-    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(wiki_dir.glob("*.json"))]
+def configured_pages(cities: dict) -> list[tuple[str, str, str, str]]:
+    """[(thành phố, site, lang, tên trang)] theo mục `cities` của config (mỗi nguồn một tên hay danh sách)."""
+    out = []
+    for city, info in cities.items():
+        for key, titles in info["pages"].items():
+            site, lang = key.rsplit("_", 1)
+            out += [(city, site, lang, t) for t in ([titles] if isinstance(titles, str) else titles)]
+    return out
+
+
+def load_pages(wiki_dir: Path, cities: dict) -> list[dict]:
+    """Chỉ đọc các trang có trong config, để trang cũ còn sót trong thư mục không lẫn vào kho tài liệu."""
+    paths = [page_path(wiki_dir, site, lang, t) for _, site, lang, t in configured_pages(cities)]
+    return [json.loads(p.read_text(encoding="utf-8")) for p in paths if p.exists()]
 
 
 def save_page(page: dict, city: str, path: Path) -> Path:

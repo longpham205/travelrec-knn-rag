@@ -58,6 +58,10 @@ Số toàn cục khớp với bài báo ViHoRec (MostPop khớp tuyệt đối, 
 cả hai mô hình KNN vượt MostPop rõ rệt ([ADR-0004](docs/adr/0004-hai-kich-ban-danh-gia.md)). Chia nhỏ theo độ dài
 lịch sử và theo thành phố: [docs/results/](docs/results/).
 
+Tìm đoạn văn cho phần tư vấn (Hit@5 trên 102 câu do phiên Claude độc lập viết / 84 câu do Gemini sinh):
+BM25 0.38 / 0.49, dense e5-base **0.48 / 0.62**, hybrid + rerank 0.49 / 0.64 nhưng chậm ~45 lần
+([ADR-0008](docs/adr/0008-retriever-mac-dinh-dense-e5-base.md), [bảng đầy đủ](docs/results/rag_retrieval.md)).
+
 ## Tài liệu
 
 Bắt đầu từ [docs/README.md](docs/README.md): tổng quan, lộ trình, kiến trúc, dữ liệu, các quyết định (ADR),

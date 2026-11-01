@@ -71,22 +71,24 @@ Bản ghi trong `chunks.jsonl`:
  "title": "Đà Lạt", "section": "Đến > Đường bộ", "url": "...", "revid": 123, "text": "..."}
 ```
 
-Độ phủ hiện tại (1.021 đoạn):
+Độ phủ hiện tại (34 trang, 1.267 đoạn):
 
 | Thành phố | Wikipedia vi | Wikivoyage en | Wikivoyage vi |
 |---|---|---|---|
 | Đà Lạt | 70 | 26 | 28 |
-| Nha Trang | 8 | 62 | 19 |
+| Nha Trang | 58 | 62 | 19 |
 | Đà Nẵng | 131 | 73 | 24 |
-| Vũng Tàu | 10 | 37 | 21 |
-| Phan Thiết | 1 | 9 | 4 |
+| Vũng Tàu | 81 | 37 | 21 |
+| Phan Thiết | 40 | 40 | 11 |
 | Phú Quốc | 42 | 33 | 17 |
 | Hội An | 62 | 55 | 17 |
 | Huế | 75 | 44 | 25 |
-| Quy Nhơn | 1 | 115 | 12 |
+| Quy Nhơn | 49 | 115 | 12 |
 
-Phan Thiết quá mỏng; trang Wikipedia của Phan Thiết và Quy Nhơn chỉ khoảng 100 từ (có thể do sắp xếp lại đơn vị
-hành chính). Cần thêm trang ở giai đoạn 3.
+Sau đợt sắp xếp đơn vị hành chính, trang Wikipedia "Nha Trang", "Vũng Tàu", "Phan Thiết", "Quy Nhơn" chỉ còn mô tả
+phường (khoảng 100–1.500 từ); bài đầy đủ về thành phố nằm ở "<tên> (thành phố)". Kho dùng cả hai (giữ trang phường
+vì đã có câu hỏi đánh giá sinh từ đó). Phan Thiết thêm các trang Mũi Né (Wikipedia, Wikivoyage vi/en):
+từ 14 lên 91 đoạn.
 
 ## 3. Bộ câu hỏi đánh giá (`data/eval/`)
 

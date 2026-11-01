@@ -12,4 +12,6 @@
 | Nhà cung cấp báo model không tồn tại | Tên model trong config đã cũ (ví dụ `gemini-2.5-flash` không còn mở cho người dùng mới từ 11/2026) | Xem danh sách model của nhà cung cấp, sửa `rag.llm.model` |
 | `429 RESOURCE_EXHAUSTED` từ Gemini | Gói miễn phí: 20 lượt gọi/ngày cho mỗi model (11/2026) | Đợi sang ngày, đổi sang model Gemini khác (quota tính riêng từng model), dùng nhà cung cấp khác, hoặc bật tính phí |
 | `503 UNAVAILABLE` từ Gemini | Model đang quá tải | Chạy lại sau; script 04 tự bỏ qua đoạn đã làm |
+| Server khởi động mất ~30 giây | Nạp model embedding e5-base (embedding của kho đã lưu cache trong `data/processed/emb_*.npy`) | Bình thường; lần đầu lâu hơn vì phải tải model và tính embedding |
+| Cảnh báo `symlinks on Windows` khi tải model | Hugging Face không tạo được liên kết tắt trên Windows | Bỏ qua được; chỉ tốn thêm dung lượng bộ nhớ đệm |
 | Cổng 8000 đang bị dùng | Server cũ chưa tắt | Tắt cửa sổ cũ, hoặc chạy uvicorn với `--port 8001` |

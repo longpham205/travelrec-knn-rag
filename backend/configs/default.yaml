@@ -23,22 +23,26 @@ recsys:
   history_buckets: [[2, 2], [3, 4], [5, 10], [11, null]]
 
 # 9 thành phố có trong ViHoRec. Tên khoá phải trùng cột `location` của hotels.csv.
+# pages: mỗi nguồn một tên trang hoặc một danh sách tên trang.
+# Sau đợt sắp xếp đơn vị hành chính, trang Wikipedia "Nha Trang", "Vũng Tàu", "Phan Thiết", "Quy Nhơn" chỉ còn mô tả
+# phường; bài đầy đủ về thành phố nằm ở "<tên> (thành phố)". Vẫn giữ trang phường vì đã có câu hỏi đánh giá sinh từ đó.
 cities:
   Đà Lạt:
     aliases: [đà lạt, da lat, dalat]
     pages: {wikivoyage_vi: Đà Lạt, wikivoyage_en: Da Lat, wikipedia_vi: Đà Lạt}
   Nha Trang:
     aliases: [nha trang]
-    pages: {wikivoyage_vi: Nha Trang, wikivoyage_en: Nha Trang, wikipedia_vi: Nha Trang}
+    pages: {wikivoyage_vi: Nha Trang, wikivoyage_en: Nha Trang, wikipedia_vi: [Nha Trang (thành phố), Nha Trang]}
   Đà Nẵng:
     aliases: [đà nẵng, da nang, danang]
     pages: {wikivoyage_vi: Đà Nẵng, wikivoyage_en: Da Nang, wikipedia_vi: Đà Nẵng}
   Vũng Tàu:
     aliases: [vũng tàu, vung tau]
-    pages: {wikivoyage_vi: Vũng Tàu, wikivoyage_en: Vung Tau, wikipedia_vi: Vũng Tàu}
+    pages: {wikivoyage_vi: Vũng Tàu, wikivoyage_en: Vung Tau, wikipedia_vi: [Vũng Tàu (thành phố), Vũng Tàu]}
   Phan Thiết:
     aliases: [phan thiết, phan thiet, mũi né, mui ne]
-    pages: {wikivoyage_vi: Phan Thiết, wikivoyage_en: Phan Thiet, wikipedia_vi: Phan Thiết}
+    pages: {wikivoyage_vi: [Phan Thiết, Mũi Né], wikivoyage_en: [Phan Thiet, Mui Ne],
+            wikipedia_vi: [Phan Thiết (thành phố), Phan Thiết, Mũi Né]}
   Phú Quốc:
     aliases: [phú quốc, phu quoc]
     pages: {wikivoyage_vi: Phú Quốc, wikivoyage_en: Phu Quoc, wikipedia_vi: Phú Quốc}
@@ -50,7 +54,7 @@ cities:
     pages: {wikivoyage_vi: Huế, wikivoyage_en: Hue, wikipedia_vi: Huế}
   Quy Nhơn:
     aliases: [quy nhơn, quy nhon]
-    pages: {wikivoyage_vi: Quy Nhơn, wikivoyage_en: Quy Nhon, wikipedia_vi: Quy Nhơn}
+    pages: {wikivoyage_vi: Quy Nhơn, wikivoyage_en: Quy Nhon, wikipedia_vi: [Quy Nhơn (thành phố), Quy Nhơn]}
 
 rag:
   # ---- Chia đoạn: section | fixed | sentence | semantic --------------------------------------------
@@ -65,7 +69,7 @@ rag:
   # ---- Embedding: sentence_transformers | openai | gemini | ollama | groq | openrouter | openai_compatible
   embedding:
     provider: sentence_transformers
-    model: intfloat/multilingual-e5-small
+    model: intfloat/multilingual-e5-base   # tốt nhất trong các model đã thử (docs/results/rag_retrieval.md)
     query_prefix: "query: "      # họ e5 yêu cầu tiền tố này; model khác thường để trống
     passage_prefix: "passage: "
     # Ví dụ khác:
@@ -74,7 +78,7 @@ rag:
     #   {provider: ollama, model: bge-m3}
 
   # ---- Retriever dùng cho web demo: bm25 | tfidf | dense | hybrid | rerank (lồng nhau được) -----------
-  retriever: {type: bm25}
+  retriever: {type: dense}     # chọn theo thí nghiệm 02/11/2026, xem ADR-0008
   # Ví dụ:
   #   {type: hybrid, fusion: rrf, components: [{type: bm25}, {type: dense}]}
   #   {type: rerank, base: {type: bm25}, depth: 20,
@@ -106,11 +110,37 @@ rag:
 
   # ---- Thí nghiệm cho scripts/06_eval_rag.py: mỗi mục một cấu hình, bỏ trống thì dùng mặc định ở trên --
   # Thí nghiệm cần thư viện chưa cài (sentence-transformers) hoặc key chưa có sẽ được bỏ qua kèm cảnh báo.
+  # Các model embedding khai báo một lần bằng YAML anchor (&tên) rồi dùng lại (*tên).
+  embedding_models:
+    e5_small: &e5_small {provider: sentence_transformers, model: intfloat/multilingual-e5-small,
+                         query_prefix: "query: ", passage_prefix: "passage: "}
+    e5_base: &e5_base {provider: sentence_transformers, model: intfloat/multilingual-e5-base,
+                       query_prefix: "query: ", passage_prefix: "passage: "}
+    # chỉ đọc 128 token đầu mỗi đoạn (đoạn 250 từ bị cắt bớt): xem ảnh hưởng của độ dài đầu vào
+    minilm: &minilm {provider: sentence_transformers,
+                     model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
   experiments:
+    # 1. Từ khoá
     bm25: {retriever: {type: bm25}}
     tfidf: {retriever: {type: tfidf}}
-    dense_e5: {retriever: {type: dense}}
-    hybrid_rrf: {retriever: {type: hybrid, fusion: rrf, components: [{type: bm25}, {type: dense}]}}
-    bm25_sentence_chunks:
+    # 2. Dense (KNN trên embedding), so các model
+    dense_minilm: {retriever: {type: dense, embedding: *minilm}}
+    dense_e5_small: {retriever: {type: dense, embedding: *e5_small}}
+    dense_e5_base: {retriever: {type: dense, embedding: *e5_base}}
+    # 3. Hybrid: gộp từ khoá + dense
+    hybrid_rrf: {retriever: {type: hybrid, fusion: rrf, components: [{type: bm25}, {type: dense, embedding: *e5_base}]}}
+    hybrid_weighted:
+      retriever: {type: hybrid, fusion: weighted, weights: [0.3, 0.7],
+                  components: [{type: bm25}, {type: dense, embedding: *e5_base}]}
+    # 4. Chấm lại 20 kết quả đầu của hybrid bằng cross-encoder đa ngôn ngữ (mMARCO có tiếng Việt; nhẹ, chạy được
+    #    trên CPU; BAAI/bge-reranker-v2-m3 mạnh hơn nhưng ~2,2 GB)
+    hybrid_rerank:
+      retriever: {type: rerank, depth: 20, reranker: {provider: cross_encoder, model: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1},
+                  base: {type: hybrid, fusion: rrf, components: [{type: bm25}, {type: dense, embedding: *e5_base}]}}
+    # 5. Cách chia đoạn (cùng retriever hybrid_rrf)
+    hybrid_rrf_sentence:
       chunking: {strategy: sentence, size: 150}
-      retriever: {type: bm25}
+      retriever: {type: hybrid, fusion: rrf, components: [{type: bm25}, {type: dense, embedding: *e5_base}]}
+    hybrid_rrf_fixed:
+      chunking: {strategy: fixed, size: 250, overlap: 50}
+      retriever: {type: hybrid, fusion: rrf, components: [{type: bm25}, {type: dense, embedding: *e5_base}]}
