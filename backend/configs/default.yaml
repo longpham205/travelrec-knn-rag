@@ -1,0 +1,68 @@
+paths:
+  vihorec: data/raw/vihorec
+  wiki: data/raw/wiki
+  processed: data/processed
+  eval: data/eval
+  logs: data/logs
+  results: docs/results
+  frontend: frontend
+
+vihorec:
+  repo: MinhNguyenDS/ViHoRec
+  ref: 1c491474d601a8ce09d80ab3302628eeb15f1594  # commit ngày 27/09/2026, cố định để tái lập
+
+recsys:
+  ks: [5, 10, 20]
+  # Lưới tham số, chọn trên tập val theo Recall@10; tập test chỉ chấm một lần
+  grid:
+    k: [10, 20, 50, 100, 200]
+    sim: [cosine, jaccard]
+  bootstrap: {n: 10000, seed: 42}
+
+# 9 thành phố có trong ViHoRec. Tên khoá phải trùng cột `location` của hotels.csv.
+cities:
+  Đà Lạt:
+    aliases: [đà lạt, da lat, dalat]
+    pages: {wikivoyage_vi: Đà Lạt, wikivoyage_en: Da Lat, wikipedia_vi: Đà Lạt}
+  Nha Trang:
+    aliases: [nha trang]
+    pages: {wikivoyage_vi: Nha Trang, wikivoyage_en: Nha Trang, wikipedia_vi: Nha Trang}
+  Đà Nẵng:
+    aliases: [đà nẵng, da nang, danang]
+    pages: {wikivoyage_vi: Đà Nẵng, wikivoyage_en: Da Nang, wikipedia_vi: Đà Nẵng}
+  Vũng Tàu:
+    aliases: [vũng tàu, vung tau]
+    pages: {wikivoyage_vi: Vũng Tàu, wikivoyage_en: Vung Tau, wikipedia_vi: Vũng Tàu}
+  Phan Thiết:
+    aliases: [phan thiết, phan thiet, mũi né, mui ne]
+    pages: {wikivoyage_vi: Phan Thiết, wikivoyage_en: Phan Thiet, wikipedia_vi: Phan Thiết}
+  Phú Quốc:
+    aliases: [phú quốc, phu quoc]
+    pages: {wikivoyage_vi: Phú Quốc, wikivoyage_en: Phu Quoc, wikipedia_vi: Phú Quốc}
+  Hội An:
+    aliases: [hội an, hoi an]
+    pages: {wikivoyage_vi: Hội An, wikivoyage_en: Hoi An, wikipedia_vi: Hội An}
+  Huế:
+    aliases: [huế, hue]
+    pages: {wikivoyage_vi: Huế, wikivoyage_en: Hue, wikipedia_vi: Huế}
+  Quy Nhơn:
+    aliases: [quy nhơn, quy nhon]
+    pages: {wikivoyage_vi: Quy Nhơn, wikivoyage_en: Quy Nhon, wikipedia_vi: Quy Nhơn}
+
+rag:
+  chunk: {size: 250, overlap: 50, min_words: 30}
+  skip_sections: [Xem thêm, Tham khảo, Chú thích, Liên kết ngoài, Đọc thêm, Ghi chú,
+                  See also, References, External links, Further reading, Notes]
+  retriever: bm25          # bm25 | dense | hybrid
+  top_k: 5
+  dense:
+    model: intfloat/multilingual-e5-small
+    query_prefix: "query: "      # e5 yêu cầu tiền tố này
+    passage_prefix: "passage: "
+  rrf_k: 60
+  gemini:
+    model: gemini-2.5-flash      # kiểm tra lại tên model mới nhất trên Google AI Studio
+    temperature: 0.3
+  qa_generation:
+    per_city: 120          # số đoạn lấy mẫu mỗi thành phố để sinh câu hỏi
+    seed: 42

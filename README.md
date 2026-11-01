@@ -1,0 +1,67 @@
+# Ứng dụng KNN và RAG trong hệ thống gợi ý và tư vấn du lịch thông minh
+
+Đồ án môn Khai phá Dữ liệu. Hệ thống có hai phần nối với nhau:
+
+- **Gợi ý khách sạn bằng KNN** (UserKNN, ItemKNN) trên dữ liệu thật [ViHoRec](https://github.com/MinhNguyenDS/ViHoRec):
+  lượt đánh giá từ Booking.com, Traveloka, Ivivu cho 560 khách sạn ở 9 thành phố.
+- **Tư vấn du lịch bằng RAG** trên Wikivoyage và Wikipedia của đúng 9 thành phố đó, trả lời bằng Gemini.
+  Tìm tài liệu theo vector cũng là KNN trong không gian embedding.
+- **Kết nối:** câu hỏi nhắc thành phố nào thì gợi ý khách sạn ở thành phố đó.
+
+## Bắt đầu nhanh (Windows)
+
+```bat
+bin\setup.bat       :: tạo .venv, cài thư viện, tạo .env (điền GEMINI_API_KEY vào đây)
+bin\pipeline.bat    :: tải dữ liệu, lấy wiki, chia đoạn, đánh giá
+bin\run.bat         :: mở http://127.0.0.1:8000
+bin\test.bat        :: ruff + pytest
+```
+
+Linux/macOS/Git Bash: dùng các file `.sh` tương ứng. Chi tiết: [docs/guides/dev-setup.md](docs/guides/dev-setup.md).
+
+## Cấu trúc
+
+```
+bin/          lệnh chạy nhanh: setup, pipeline, run, test
+backend/      logic Python
+  core/         config, logging, xử lý chữ tiếng Việt, đọc/ghi JSONL
+  data/         tải ViHoRec, lấy trang wiki
+  recsys/       Random, MostPop, UserKNN, ItemKNN
+  rag/          chia đoạn, BM25 / Dense / Hybrid, Gemini
+  evaluation/   chỉ số gợi ý, chỉ số RAG, bootstrap, Wilcoxon
+  services/     ghép thuật toán thành chức năng cho API
+  api/          FastAPI
+  configs/      default.yaml
+  tests/
+frontend/     HTML/CSS/JS thuần (ES modules)
+scripts/      các bước pipeline 01–06
+data/         raw/, processed/, logs/ (không commit) · eval/ (bộ câu hỏi, có commit)
+docs/         tài liệu + results/ (bảng kết quả)
+notebooks/    phân tích, vẽ hình
+```
+
+## Kết quả hiện có
+
+Gợi ý khách sạn trên tập test ViHoRec (798 người dùng; tham số chọn trên val):
+
+| Kịch bản | Mô hình | Recall@10 | CI 95% | p so với MostPop |
+|---|---|---|---|---|
+| Toàn cục (535 KS) | MostPop | 0.110 | [0.089, 0.133] | |
+| | UserKNN (k=50, cosine) | 0.130 | [0.108, 0.154] | 0.08 |
+| | ItemKNN (k=100, jaccard) | 0.088 | [0.069, 0.108] | 0.06 |
+| Theo thành phố | MostPop | 0.378 | [0.345, 0.412] | |
+| | UserKNN (k=50, cosine) | **0.520** | [0.485, 0.554] | < 0.001 |
+| | ItemKNN (k=100, jaccard) | 0.441 | [0.406, 0.475] | < 0.001 |
+
+Số toàn cục khớp với bài báo ViHoRec. Khi đã biết điểm đến, cả hai mô hình KNN vượt MostPop rõ rệt
+([ADR-0004](docs/adr/0004-hai-kich-ban-danh-gia.md)).
+
+## Tài liệu
+
+Bắt đầu từ [docs/README.md](docs/README.md): tổng quan, lộ trình, kiến trúc, dữ liệu, các quyết định (ADR),
+quy ước và nhật ký.
+
+## Nguồn dữ liệu và giấy phép
+
+- ViHoRec: CC BY-NC 4.0, Nguyen (2026), arXiv:2607.12946. Chỉ dùng cho mục đích học tập.
+- Wikivoyage, Wikipedia: CC BY-SA. Mỗi đoạn văn lưu kèm URL và revision id.

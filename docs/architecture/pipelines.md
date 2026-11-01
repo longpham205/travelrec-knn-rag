@@ -1,0 +1,40 @@
+# Các bước pipeline
+
+Chạy tất cả (trừ bước 04 tốn quota Gemini): `bin\pipeline.bat` (Windows) hoặc `bin/pipeline.sh`.
+Chạy riêng vài bước: `bin\pipeline.bat 04 06`. Log mỗi bước ghi vào `data/logs/<tên bước>.log`.
+
+```
+ PHẦN A: GỢI Ý                               PHẦN B: TƯ VẤN
+ 01 download_vihorec                          02 fetch_wiki
+        │                                            │
+        │                                     03 build_chunks
+        │                                            │
+        │                                     04 generate_qa   (Gemini, chạy riêng)
+        │                                            │
+ 05 eval_recsys                               06 eval_rag
+        │                                            │
+ docs/results/recsys_*.{csv,md}               docs/results/rag_retrieval.csv
+```
+
+| Bước | Đầu vào | Đầu ra | Kiểm tra |
+|---|---|---|---|
+| `01_download_vihorec` | commit trong config | `data/raw/vihorec/*.csv` | in ra 798 user × 535 khách sạn, 8645/798/798 |
+| `02_fetch_wiki` | danh sách trang trong config | `data/raw/wiki/*.json` | bảng số từ mỗi trang, 27/27 trang |
+| `03_build_chunks` | `data/raw/wiki/` | `data/processed/chunks.jsonl` | bảng số đoạn theo thành phố × nguồn |
+| `04_generate_qa` | `chunks.jsonl`, Gemini key | `data/eval/qa_generated.jsonl` | đọc thử vài chục câu; chạy lại thì bỏ qua đoạn đã làm |
+| `05_eval_recsys` | `data/raw/vihorec/` | `docs/results/recsys_results.*`, `recsys_tuning.csv` | số toàn cục khớp bài báo |
+| `06_eval_rag` | `chunks.jsonl`, `data/eval/qa_*.jsonl` | `docs/results/rag_retrieval.csv` | |
+
+## Chi tiết bước 05 (đánh giá gợi ý)
+
+1. Chọn tham số trên **val** (lịch sử = train): k ∈ {10, 20, 50, 100, 200}, độ đo ∈ {cosine, jaccard},
+   theo Recall@10 toàn cục.
+2. Chấm **test một lần** (lịch sử = train) với tham số đã chọn, ở hai kịch bản: toàn cục và theo thành phố.
+3. Mỗi mô hình: Recall@5/10/20, NDCG@5/10/20, MRR; CI 95% bootstrap cho Recall@10; p-value Wilcoxon so với MostPop.
+
+Không gợi ý lại khách sạn đã có trong lịch sử. Chỉ có một khách sạn đúng mỗi người, nên IDCG = 1.
+
+## Chi tiết bước 06 (đánh giá tìm kiếm)
+
+Với mỗi câu hỏi có `gold_chunk`, lấy 10 đoạn đầu của mỗi retriever, tính Hit@1/3/5/10 và MRR.
+Retriever dense và hybrid chỉ chạy khi đã cài `sentence-transformers`.

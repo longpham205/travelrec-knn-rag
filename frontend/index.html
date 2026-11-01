@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tư vấn du lịch Việt Nam</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>Tư vấn du lịch Việt Nam</h1>
+    <p>Hỏi đáp bằng RAG trên Wikivoyage/Wikipedia · Gợi ý khách sạn bằng KNN trên dữ liệu ViHoRec</p>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Hỏi đáp du lịch</h2>
+      <form id="ask-form">
+        <textarea id="question" rows="3" placeholder="Ví dụ: Đi Đà Lạt tháng mấy đẹp nhất? Ở Hội An nên ăn gì?"></textarea>
+        <button type="submit">Hỏi</button>
+      </form>
+      <div id="answer" class="answer" hidden></div>
+      <ol id="sources" class="sources"></ol>
+      <div id="ask-hotels"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Gợi ý khách sạn</h2>
+      <div class="row">
+        <label>Thành phố
+          <select id="city"><option value="">Tất cả</option></select>
+        </label>
+        <label>Mô hình
+          <select id="model">
+            <option value="UserKNN">UserKNN</option>
+            <option value="ItemKNN">ItemKNN</option>
+            <option value="MostPop">Phổ biến nhất</option>
+          </select>
+        </label>
+      </div>
+      <label>Khách sạn bạn đã ở (chọn vài nơi để KNN hiểu sở thích)
+        <input id="hotel-search" type="search" placeholder="Gõ tên khách sạn…">
+      </label>
+      <ul id="hotel-options" class="options"></ul>
+      <div id="liked" class="chips"></div>
+      <button id="recommend-btn">Gợi ý</button>
+      <ol id="recs" class="recs"></ol>
+    </section>
+  </main>
+
+  <footer>
+    Dữ liệu: ViHoRec (CC BY-NC 4.0) · Wikivoyage, Wikipedia (CC BY-SA). Đồ án môn Khai phá Dữ liệu.
+  </footer>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

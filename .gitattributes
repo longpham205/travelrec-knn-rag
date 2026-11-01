@@ -1,0 +1,3 @@
+# Mặc định xuống dòng LF (để .sh chạy được trên Linux/macOS); riêng .bat cần CRLF cho cmd
+* text=auto eol=lf
+*.bat text eol=crlf
