@@ -24,31 +24,45 @@ Dữ liệu thô không commit vì giấy phép và dung lượng; ai cũng tạ
 | `item_map.csv` | hotel_id, itemID | 535 khách sạn có trong benchmark |
 | `hotels.csv` | hotel_id, name, location | 560 khách sạn, 9 thành phố |
 
-- 798 người dùng × 535 khách sạn, thưa 97,6%. Mỗi người có ít nhất 2 khách sạn trong train.
+- 798 người dùng × 535 khách sạn. Mỗi người có ít nhất 2 **lượt** trong train.
 - Tách theo thời gian từng người: khách sạn cuối → test, áp chót → val.
-- Mọi lượt đánh giá coi là tín hiệu dương, bất kể điểm (theo protocol của bài báo).
+- Mọi lượt đánh giá coi là tín hiệu dương, bất kể điểm (theo protocol của bài báo). Điểm trên thang 1–10,
+  trung bình 7,5.
 - **Hạn chế:** khách sạn chỉ có tên và thành phố; tác giả không công bố tiện ích, giá, nội dung review.
-- 56,6% khách sạn trong test nằm ở thành phố người dùng đã từng ở.
 
-| Thành phố | Số khách sạn (benchmark) |
+Đặc điểm chính (chi tiết và hình trong [notebooks/01_eda_vihorec.ipynb](../../notebooks/01_eda_vihorec.ipynb),
+hình lưu ở [results/figures/](../results/figures/)):
+
+| Đặc điểm | Số liệu |
 |---|---|
-| Đà Lạt | 88 |
-| Nha Trang | 75 |
-| Đà Nẵng | 69 |
-| Vũng Tàu | 68 |
-| Phan Thiết | 57 |
-| Phú Quốc | 50 |
-| Hội An | 46 |
-| Huế | 41 |
-| Quy Nhơn | 41 |
+| Ở lại khách sạn cũ | 1.384 trong 8.645 lượt train là ở lại; 30% người dùng từng ở lại |
+| Ma trận nhị phân (cặp người dùng, khách sạn khác nhau) | 7.261 cặp, thưa 98,3% |
+| Độ dài lịch sử (số khách sạn khác nhau) | trung vị 4,5; 24% người dùng chỉ có 1–2 khách sạn |
+| Khách sạn test là nơi đã ở trong train | 9,3% (74 người). Protocol loại khách sạn đã ở nên **Recall tối đa là 90,7%** |
+| Độ phổ biến | Gini 0,61; 10% khách sạn chiếm 43% lượt ở; 27 khách sạn không có lượt nào trong train |
+| Khách sạn test ở thành phố người dùng từng ở | 56,6% (đoán ngẫu nhiên: 11,1%) |
+| Thời gian | đánh giá từ 2011 đến 2023, hơn một nửa nằm trong 2022–2023 |
+
+| Thành phố | Khách sạn | Lượt train | Lượt test |
+|---|---|---|---|
+| Vũng Tàu | 68 | 1.628 | 187 |
+| Đà Lạt | 88 | 1.309 | 108 |
+| Đà Nẵng | 69 | 948 | 122 |
+| Nha Trang | 75 | 821 | 103 |
+| Phú Quốc | 50 | 662 | 61 |
+| Phan Thiết | 57 | 619 | 83 |
+| Quy Nhơn | 41 | 604 | 55 |
+| Huế | 41 | 439 | 45 |
+| Hội An | 46 | 231 | 34 |
 
 ## 2. Kho tài liệu RAG
 
 - Nguồn: Wikivoyage tiếng Việt, Wikivoyage tiếng Anh, Wikipedia tiếng Việt; mỗi thành phố một trang mỗi nguồn
   (danh sách trong `backend/configs/default.yaml`, mục `cities`). Giấy phép CC BY-SA.
 - Lấy qua MediaWiki API (TextExtracts), lưu kèm `revid` để biết chính xác phiên bản đã dùng.
-- Chia đoạn theo mục (`== Tiêu đề ==`), mục dài cắt cửa sổ 250 từ, chồng 50 từ, bỏ đoạn dưới 30 từ,
-  bỏ các mục "Tham khảo", "Liên kết ngoài"…
+- Cách chia đoạn chọn trong `rag.chunking` (section, fixed, sentence, semantic). Mặc định: theo mục
+  (`== Tiêu đề ==`), mục dài cắt cửa sổ 250 từ, chồng 50 từ, bỏ đoạn dưới 30 từ, bỏ các mục "Tham khảo",
+  "Liên kết ngoài"…
 
 Bản ghi trong `chunks.jsonl`:
 
@@ -83,8 +97,11 @@ hành chính). Cần thêm trang ở giai đoạn 3.
 | `qa_manual.jsonl` | Thành viên tự viết | Gồm cả câu ngoài phạm vi (`gold_chunk` = null) |
 
 ```json
-{"gold_chunk": "wikivoyage:vi:Huế#12", "city": "Huế", "source": "gemini",
- "question": "Ở Huế nên ăn món gì vào buổi sáng?", "answer": "Bún bò Huế"}
+{"gold_chunk": "wikivoyage:vi:Huế#12", "gold_page": "wikivoyage:vi:Huế", "gold_text": "<nội dung đoạn gốc>",
+ "city": "Huế", "source": "llm", "question": "Ở Huế nên ăn món gì vào buổi sáng?", "answer": "Bún bò Huế"}
 ```
+
+`gold_page` và `gold_text` giúp chấm được với mọi cách chia đoạn: đoạn tìm được tính là đúng nếu cùng trang và
+trùng ≥ 50% âm tiết với đoạn gốc (so với đoạn ngắn hơn). Câu ngoài phạm vi để `gold_text` rỗng.
 
 Câu hỏi đánh giá **không bao giờ** được đưa vào kho tài liệu.
