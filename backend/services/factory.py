@@ -4,8 +4,8 @@ from backend.core.config import load_config
 from backend.core.io import read_jsonl
 from backend.core.logging import get_logger
 from backend.data import vihorec
-from backend.rag.generator import GeminiGenerator
-from backend.rag.retrievers import build_retriever
+from backend.rag.llm import build_llm
+from backend.rag.retrievers import RetrieverContext, build_retriever
 from backend.recsys.baselines import MostPop
 from backend.recsys.knn import ItemKNN, UserKNN
 from backend.services.hotel_recommender import HotelRecommender
@@ -26,7 +26,7 @@ def build_recommender(cfg: dict) -> HotelRecommender:
 
 
 def build_advisor(cfg: dict) -> TravelAdvisor | None:
-    """Trả về None (tắt phần tư vấn) nếu chưa có kho tài liệu hoặc Gemini key."""
+    """Trả về None (tắt phần tư vấn) nếu chưa có kho tài liệu, thiếu API key hoặc thiếu thư viện."""
     chunks_path = cfg["paths"]["processed"] / "chunks.jsonl"
     if not chunks_path.exists():
         log.warning("Tắt phần tư vấn: chưa có %s (chạy scripts 02, 03)", chunks_path)
@@ -34,13 +34,17 @@ def build_advisor(cfg: dict) -> TravelAdvisor | None:
     rag = cfg["rag"]
     chunks = read_jsonl(chunks_path)
     try:
-        generator = GeminiGenerator(rag["gemini"]["model"], rag["gemini"]["temperature"])
-    except RuntimeError as e:
+        llm = build_llm(rag["llm"])
+        ctx = RetrieverContext(embedding=rag["embedding"], llm=rag["llm"],
+                               cache_dir=cfg["paths"]["processed"])
+        retriever = build_retriever(rag["retriever"], chunks, ctx)
+    except (ImportError, RuntimeError) as e:
         log.warning("Tắt phần tư vấn: %s", e)
         return None
-    retriever = build_retriever(rag["retriever"], chunks, rag, cfg["paths"]["processed"])
+    log.info("Phần tư vấn: LLM %s/%s, retriever %s",
+             rag["llm"]["provider"], rag["llm"]["model"], rag["retriever"])
     aliases = {city: info["aliases"] for city, info in cfg["cities"].items()}
-    return TravelAdvisor(chunks, retriever, generator, aliases)
+    return TravelAdvisor(chunks, retriever, llm, aliases, top_k=rag["top_k"])
 
 
 def build_all(cfg: dict | None = None) -> tuple[HotelRecommender, TravelAdvisor | None, dict]:

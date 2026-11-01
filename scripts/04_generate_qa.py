@@ -1,6 +1,9 @@
-"""Sinh bộ câu hỏi đánh giá RAG bằng Gemini → data/eval/qa_generated.jsonl.
+"""Sinh bộ câu hỏi đánh giá RAG → data/eval/qa_generated.jsonl.
 
-Mỗi câu hỏi gắn với đoạn văn sinh ra nó (gold_chunk), nên đo được phần tìm kiếm bằng Hit@K / MRR.
+LLM lấy theo rag.llm, ghi đè bởi rag.qa_generation.llm (có thể dùng nhà cung cấp/model khác).
+
+Mỗi câu hỏi lưu kèm trang và nội dung đoạn văn sinh ra nó (gold_page, gold_text), nên đo được phần tìm kiếm
+bằng Hit@K / MRR với bất kỳ cách chia đoạn nào.
 Chạy lại được: các đoạn đã xử lý sẽ bỏ qua. Sau khi chạy, nhóm duyệt một mẫu và lưu câu đạt vào
 qa_verified.jsonl (thêm trường "verified_by").
 """
@@ -11,7 +14,8 @@ import random
 from backend.core.config import load_config
 from backend.core.io import append_jsonl, read_jsonl
 from backend.core.logging import get_logger
-from backend.rag.generator import GeminiGenerator
+from backend.evaluation.rag_metrics import page_id
+from backend.rag.llm import build_llm
 
 PROMPT = """Dưới đây là một đoạn văn về du lịch {city}.
 Hãy viết 1 câu hỏi mà một khách du lịch Việt Nam có thể hỏi, và đoạn văn trả lời được.
@@ -39,16 +43,19 @@ for city in cfg["cities"]:
     pool = [c for c in chunks if c["city"] == city]
     sample += rng.sample(pool, min(rag["qa_generation"]["per_city"], len(pool)))
 
-gen = GeminiGenerator(rag["gemini"]["model"], temperature=0.7)
+qa_cfg = rag["qa_generation"]
+llm = build_llm(rag["llm"], **qa_cfg.get("llm", {}))
+log.info("LLM sinh câu hỏi: %s", {**rag["llm"], **qa_cfg.get("llm", {})})
 for i, c in enumerate(sample, start=1):
     if c["id"] in done:
         continue
     try:
-        qa = json.loads(gen.generate(PROMPT.format(**c), system="", json_mode=True))
+        qa = json.loads(llm.generate(PROMPT.format(**c), json_mode=True))
     except Exception as e:  # lỗi mạng / quota / JSON hỏng: bỏ qua đoạn này, chạy lại sau
         log.warning("[%d/%d] lỗi %s: %s", i, len(sample), c["id"], e)
         continue
     if qa.get("skip") or not qa.get("question"):
         qa = {"question": None, "answer": None}
-    append_jsonl(out, {"gold_chunk": c["id"], "city": c["city"], "source": "gemini", **qa})
+    append_jsonl(out, {"gold_chunk": c["id"], "gold_page": page_id(c), "gold_text": c["text"],
+                       "city": c["city"], "source": "llm", **qa})
     log.info("[%d/%d] %s", i, len(sample), qa["question"])

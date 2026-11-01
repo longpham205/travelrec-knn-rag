@@ -1,6 +1,6 @@
 # ADR-0006: Sinh câu trả lời bằng Gemini; giao diện HTML thuần
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Chấp nhận; phần chọn Gemini làm LLM duy nhất **thay thế bởi [ADR-0007](0007-thanh-phan-rag-thay-duoc-bang-config.md)**
 - Ngày: 01/11/2026
 
 ## Bối cảnh

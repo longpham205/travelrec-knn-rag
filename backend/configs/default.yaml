@@ -50,19 +50,61 @@ cities:
     pages: {wikivoyage_vi: Quy Nhơn, wikivoyage_en: Quy Nhon, wikipedia_vi: Quy Nhơn}
 
 rag:
-  chunk: {size: 250, overlap: 50, min_words: 30}
-  skip_sections: [Xem thêm, Tham khảo, Chú thích, Liên kết ngoài, Đọc thêm, Ghi chú,
-                  See also, References, External links, Further reading, Notes]
-  retriever: bm25          # bm25 | dense | hybrid
-  top_k: 5
-  dense:
+  # ---- Chia đoạn: section | fixed | sentence | semantic --------------------------------------------
+  chunking:
+    strategy: section
+    size: 250              # số từ tối đa mỗi đoạn (semantic dùng max_size)
+    overlap: 50            # số từ chồng giữa hai đoạn (sentence dùng overlap_sentences)
+    min_words: 30
+    skip_sections: [Xem thêm, Tham khảo, Chú thích, Liên kết ngoài, Đọc thêm, Ghi chú,
+                    See also, References, External links, Further reading, Notes]
+
+  # ---- Embedding: sentence_transformers | openai | gemini | ollama | groq | openrouter | openai_compatible
+  embedding:
+    provider: sentence_transformers
     model: intfloat/multilingual-e5-small
-    query_prefix: "query: "      # e5 yêu cầu tiền tố này
+    query_prefix: "query: "      # họ e5 yêu cầu tiền tố này; model khác thường để trống
     passage_prefix: "passage: "
-  rrf_k: 60
-  gemini:
-    model: gemini-2.5-flash      # kiểm tra lại tên model mới nhất trên Google AI Studio
+    # Ví dụ khác:
+    #   {provider: openai, model: text-embedding-3-small}
+    #   {provider: gemini, model: gemini-embedding-2}
+    #   {provider: ollama, model: bge-m3}
+
+  # ---- Retriever dùng cho web demo: bm25 | tfidf | dense | hybrid | rerank (lồng nhau được) -----------
+  retriever: {type: bm25}
+  # Ví dụ:
+  #   {type: hybrid, fusion: rrf, components: [{type: bm25}, {type: dense}]}
+  #   {type: rerank, base: {type: bm25}, depth: 20,
+  #    reranker: {provider: cross_encoder, model: BAAI/bge-reranker-v2-m3}}
+  top_k: 5
+
+  # ---- LLM: gemini | openai | anthropic | groq | openrouter | deepseek | ollama | openai_compatible ----
+  llm:
+    provider: gemini
+    model: gemini-3.5-flash      # 01/11/2026: 2.5-flash đã ngừng cho người dùng mới; 3.8-flash đang lỗi 504
     temperature: 0.3
+    max_tokens: null
+    timeout: 60                  # giây; quá thời gian thì báo lỗi thay vì treo
+  # Ví dụ khác (key đặt trong .env):
+  #   {provider: openai, model: gpt-4.1-mini, temperature: 0.3}
+  #   {provider: anthropic, model: claude-opus-5-5, max_tokens: 16000, effort: low}
+  #       (Claude không nhận temperature; fallbacks mặc định "default", đặt null nếu model không hỗ trợ)
+  #   {provider: groq, model: llama-3.3-70b-versatile}
+  #   {provider: ollama, model: qwen2.5:7b}
+  #   {provider: openai_compatible, base_url: http://localhost:1234/v1, api_key_env: LMSTUDIO_KEY, model: ...}
+
   qa_generation:
     per_city: 120          # số đoạn lấy mẫu mỗi thành phố để sinh câu hỏi
     seed: 42
+    llm: {temperature: 0.7}  # ghi đè rag.llm khi sinh câu hỏi (có thể đổi cả provider/model)
+
+  # ---- Thí nghiệm cho scripts/06_eval_rag.py: mỗi mục một cấu hình, bỏ trống thì dùng mặc định ở trên --
+  # Thí nghiệm cần thư viện chưa cài (sentence-transformers) hoặc key chưa có sẽ được bỏ qua kèm cảnh báo.
+  experiments:
+    bm25: {retriever: {type: bm25}}
+    tfidf: {retriever: {type: tfidf}}
+    dense_e5: {retriever: {type: dense}}
+    hybrid_rrf: {retriever: {type: hybrid, fusion: rrf, components: [{type: bm25}, {type: dense}]}}
+    bm25_sentence_chunks:
+      chunking: {strategy: sentence, size: 150}
+      retriever: {type: bm25}

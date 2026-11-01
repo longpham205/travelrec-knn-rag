@@ -4,7 +4,8 @@
 
 - Python 3.11 trở lên (dự án đang dùng 3.12). Kiểm tra: `python --version`.
 - Git.
-- Gemini API key (miễn phí) tại <https://aistudio.google.com/apikey>, cho phần tư vấn.
+- API key của ít nhất một nhà cung cấp LLM cho phần tư vấn (Gemini có gói miễn phí:
+  <https://aistudio.google.com/apikey>), hoặc Ollama chạy tại máy (không cần key).
 
 ## Các bước (Windows)
 
@@ -15,7 +16,7 @@ bin\setup.bat
 ```
 
 `setup.bat` tạo `.venv`, cài thư viện, cài `backend` ở chế độ editable, và tạo `.env` từ `.env.example`.
-Mở `.env`, điền `GEMINI_API_KEY=...`.
+Mở `.env`, điền key của nhà cung cấp bạn dùng (không cần điền hết).
 
 ```bat
 bin\pipeline.bat      :: tải dữ liệu, lấy wiki, chia đoạn, đánh giá (vài phút)
@@ -25,11 +26,25 @@ bin\run.bat           :: bật server, mở http://127.0.0.1:8000
 
 Linux/macOS hoặc Git Bash: dùng các file `.sh` tương ứng (`bash bin/setup.sh`…).
 
-## Tuỳ chọn
+## Đổi LLM, embedding, retriever, chunking
 
-- Retriever dense/hybrid: `.venv\Scripts\pip install sentence-transformers` (kéo theo PyTorch, khoảng 1–2 GB),
-  rồi đổi `rag.retriever` trong `backend/configs/default.yaml`.
-- Sinh bộ câu hỏi đánh giá (tốn quota Gemini): `bin\pipeline.bat 04`.
+Tất cả nằm trong `backend/configs/default.yaml`, mục `rag` (có sẵn ví dụ trong comment). Ví dụ dùng Claude:
+
+```yaml
+llm: {provider: anthropic, model: claude-opus-5-5, max_tokens: 16000, effort: low}
+```
+
+rồi điền `ANTHROPIC_API_KEY` vào `.env` và khởi động lại server.
+
+| Muốn dùng | Cần cài thêm | Key trong `.env` |
+|---|---|---|
+| Gemini (LLM hoặc embedding) | có sẵn | `GEMINI_API_KEY` |
+| OpenAI, Groq, OpenRouter, DeepSeek | có sẵn (`openai`) | `OPENAI_API_KEY`, `GROQ_API_KEY`, … |
+| Claude | có sẵn (`anthropic`) | `ANTHROPIC_API_KEY` |
+| Ollama tại máy | cài Ollama, `ollama pull <model>` | không cần (đặt `OLLAMA_BASE_URL` nếu khác mặc định) |
+| Embedding / reranker chạy tại máy | `pip install sentence-transformers` (kéo theo PyTorch, khoảng 1–2 GB) | không cần |
+
+Sinh bộ câu hỏi đánh giá (tốn quota LLM): `bin\pipeline.bat 04`.
 
 ## Dùng trong VS Code
 

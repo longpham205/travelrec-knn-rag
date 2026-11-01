@@ -1,6 +1,6 @@
 # Các bước pipeline
 
-Chạy tất cả (trừ bước 04 tốn quota Gemini): `bin\pipeline.bat` (Windows) hoặc `bin/pipeline.sh`.
+Chạy tất cả (trừ bước 04 tốn quota LLM): `bin\pipeline.bat` (Windows) hoặc `bin/pipeline.sh`.
 Chạy riêng vài bước: `bin\pipeline.bat 04 06`. Log mỗi bước ghi vào `data/logs/<tên bước>.log`.
 
 ```
@@ -9,7 +9,7 @@ Chạy riêng vài bước: `bin\pipeline.bat 04 06`. Log mỗi bước ghi vào
         │                                            │
         │                                     03 build_chunks
         │                                            │
-        │                                     04 generate_qa   (Gemini, chạy riêng)
+        │                                     04 generate_qa   (LLM, chạy riêng)
         │                                            │
  05 eval_recsys                               06 eval_rag
         │                                            │
@@ -21,7 +21,7 @@ Chạy riêng vài bước: `bin\pipeline.bat 04 06`. Log mỗi bước ghi vào
 | `01_download_vihorec` | commit trong config | `data/raw/vihorec/*.csv` | in ra 798 user × 535 khách sạn, 8645/798/798 |
 | `02_fetch_wiki` | danh sách trang trong config | `data/raw/wiki/*.json` | bảng số từ mỗi trang, 27/27 trang |
 | `03_build_chunks` | `data/raw/wiki/` | `data/processed/chunks.jsonl` | bảng số đoạn theo thành phố × nguồn |
-| `04_generate_qa` | `chunks.jsonl`, Gemini key | `data/eval/qa_generated.jsonl` | đọc thử vài chục câu; chạy lại thì bỏ qua đoạn đã làm |
+| `04_generate_qa` | `chunks.jsonl`, key của LLM đang chọn | `data/eval/qa_generated.jsonl` | đọc thử vài chục câu; chạy lại thì bỏ qua đoạn đã làm |
 | `05_eval_recsys` | `data/raw/vihorec/` | `docs/results/recsys_results.*`, `recsys_tuning.csv` | số toàn cục khớp bài báo |
 | `06_eval_rag` | `chunks.jsonl`, `data/eval/qa_*.jsonl` | `docs/results/rag_retrieval.csv` | |
 
@@ -34,7 +34,20 @@ Chạy riêng vài bước: `bin\pipeline.bat 04 06`. Log mỗi bước ghi vào
 
 Không gợi ý lại khách sạn đã có trong lịch sử. Chỉ có một khách sạn đúng mỗi người, nên IDCG = 1.
 
-## Chi tiết bước 06 (đánh giá tìm kiếm)
+## Chi tiết bước 06 (so sánh cấu hình tìm kiếm)
 
-Với mỗi câu hỏi có `gold_chunk`, lấy 10 đoạn đầu của mỗi retriever, tính Hit@1/3/5/10 và MRR.
-Retriever dense và hybrid chỉ chạy khi đã cài `sentence-transformers`.
+Chạy mọi mục trong `rag.experiments` (hoặc chọn bằng `--exp tên1 tên2`). Mỗi mục đổi được cách chia đoạn và/hoặc
+retriever:
+
+```yaml
+experiments:
+  bm25: {retriever: {type: bm25}}
+  hybrid_rrf: {retriever: {type: hybrid, fusion: rrf, components: [{type: bm25}, {type: dense}]}}
+  bm25_sentence_chunks:
+    chunking: {strategy: sentence, size: 150}
+    retriever: {type: bm25}
+```
+
+Với mỗi câu hỏi có đoạn gốc, lấy 10 đoạn đầu, tính Hit@1/3/5/10 và MRR. Thí nghiệm cần thư viện chưa cài hoặc
+key chưa có sẽ bị bỏ qua kèm cảnh báo trong log. Embedding được lưu cache trong `data/processed/emb_*.npy`
+theo cả cấu hình model lẫn nội dung đoạn, nên chạy lại không phải tính lại.

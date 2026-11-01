@@ -4,6 +4,10 @@ from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from backend.core.logging import get_logger
+
+log = get_logger(__name__)
+
 
 class RecommendRequest(BaseModel):
     liked: list[str] = Field(default_factory=list, description="hotel_id các khách sạn đã ở")
@@ -14,7 +18,7 @@ class RecommendRequest(BaseModel):
 
 class AdviseRequest(BaseModel):
     question: str = Field(min_length=3)
-    k: int = Field(5, ge=1, le=20)
+    k: int | None = Field(None, ge=1, le=20, description="số đoạn văn; bỏ trống thì dùng rag.top_k")
     liked: list[str] = Field(default_factory=list)
 
 
@@ -41,8 +45,12 @@ def create_app(recommender, advisor=None, web_dir=None) -> FastAPI:
     @app.post("/api/advise")
     def advise(req: AdviseRequest):
         if advisor is None:
-            raise HTTPException(503, "Chưa có kho tài liệu hoặc GEMINI_API_KEY; xem README")
-        result = advisor.answer(req.question, req.k)
+            raise HTTPException(503, "Phần tư vấn đang tắt (thiếu tài liệu, API key hoặc thư viện), xem log")
+        try:
+            result = advisor.answer(req.question, req.k)
+        except Exception as e:  # lỗi từ nhà cung cấp LLM (sai model, hết quota, mất mạng…): báo rõ, không 500
+            log.exception("Lỗi khi gọi LLM")
+            raise HTTPException(502, f"LLM lỗi: {type(e).__name__}: {str(e)[:300]}") from e
         # Nối hai phần: câu hỏi nhắc thành phố nào thì gợi ý khách sạn ở đó
         result["hotels"] = (
             recommender.recommend(req.liked, result["city"], 5, "UserKNN") if result["city"] else []

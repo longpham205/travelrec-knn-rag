@@ -1,19 +1,20 @@
-"""Chức năng tư vấn: tìm đoạn văn → ghép prompt → Gemini trả lời kèm nguồn."""
+"""Chức năng tư vấn: tìm đoạn văn → ghép prompt → LLM trả lời kèm nguồn."""
 
-from backend.rag.generator import build_prompt
+from backend.rag.prompts import SYSTEM_PROMPT, build_prompt
 from backend.rag.retrievers import detect_city
 
 
 class TravelAdvisor:
-    def __init__(self, chunks: list[dict], retriever, generator, city_aliases: dict[str, list[str]]):
-        self.chunks, self.retriever, self.generator = chunks, retriever, generator
-        self.city_aliases = city_aliases
+    def __init__(self, chunks: list[dict], retriever, llm, city_aliases: dict[str, list[str]],
+                 top_k: int = 5):
+        self.chunks, self.retriever, self.llm = chunks, retriever, llm
+        self.city_aliases, self.top_k = city_aliases, top_k
 
-    def answer(self, question: str, k: int = 5) -> dict:
-        hits = self.retriever.search(question, k)
+    def answer(self, question: str, k: int | None = None) -> dict:
+        hits = self.retriever.search(question, k or self.top_k)
         docs = [self.chunks[h.index] for h in hits]
         return {
-            "answer": self.generator.generate(build_prompt(question, docs)),
+            "answer": self.llm.generate(build_prompt(question, docs), system=SYSTEM_PROMPT),
             "city": detect_city(question, self.city_aliases),
             "sources": [
                 {"n": n, "title": d["title"], "section": d["section"], "url": d["url"], "score": h.score}

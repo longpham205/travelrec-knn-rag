@@ -43,3 +43,12 @@ def test_advise_links_city_to_hotels():
     assert client().post("/api/advise", json={"question": "Ăn gì ở Huế?"}).status_code == 503
     r = client(FakeAdvisor()).post("/api/advise", json={"question": "Ăn gì ở Huế?"}).json()
     assert r["city"] == "Huế" and {h["location"] for h in r["hotels"]} == {"Huế"}
+
+
+def test_advise_reports_llm_error():
+    class BrokenAdvisor:
+        def answer(self, question, k):
+            raise ValueError("model không tồn tại")
+
+    r = client(BrokenAdvisor()).post("/api/advise", json={"question": "Ăn gì ở Huế?"})
+    assert r.status_code == 502 and "model không tồn tại" in r.json()["detail"]

@@ -16,10 +16,13 @@
 
 ```
 backend/
-├── core/          config.py, logging.py, text.py, io.py      dùng chung, không phụ thuộc module nào
+├── core/          config.py, logging.py, text.py, io.py,     dùng chung, không phụ thuộc module nào
+│                  registry.py
 ├── data/          vihorec.py, wiki.py                         lấy và đọc dữ liệu thô
 ├── recsys/        baselines.py, knn.py                        thuật toán gợi ý
-├── rag/           chunking.py, retrievers.py, generator.py    thuật toán RAG
+├── rag/           chunking.py, embeddings.py, retrievers.py,  thuật toán RAG, mỗi loại thành phần
+│                  rerankers.py, llm.py, providers.py,          có registry (xem dưới)
+│                  prompts.py
 ├── evaluation/    recsys_metrics.py, rag_metrics.py, stats.py chỉ số và thống kê
 ├── services/      hotel_recommender.py, travel_advisor.py,    ghép thuật toán thành chức năng
 │                  factory.py                                   cho API dùng
@@ -51,10 +54,29 @@ Mọi mô hình (`Random`, `MostPop`, `UserKNN`, `ItemKNN`) có cùng hai hàm:
 Vì đầu vào là vector lịch sử, cùng một code phục vụ cả đánh giá (người dùng trong tập train) lẫn người dùng
 mới trên web (chọn vài khách sạn đã ở).
 
-## Giao diện chung của retriever
+## Thành phần RAG thay được bằng config
 
-`BM25Retriever`, `DenseRetriever`, `HybridRetriever` cùng có `search(query, k) -> list[Hit]`, với `Hit.index`
-là vị trí đoạn văn trong danh sách chunks. Đổi retriever bằng một dòng trong `configs/default.yaml`.
+Mỗi loại thành phần có một giao diện chung và một registry ánh xạ tên trong config sang class
+([ADR-0007](../adr/0007-thanh-phan-rag-thay-duoc-bang-config.md)):
+
+| Thành phần | Giao diện | Lựa chọn (`backend/configs/default.yaml`) |
+|---|---|---|
+| LLM | `generate(prompt, system, json_mode) -> str` | `rag.llm.provider`: gemini, openai, anthropic, groq, openrouter, deepseek, ollama, openai_compatible |
+| Embedding | `encode(texts, kind) -> ndarray` | `rag.embedding.provider`: sentence_transformers, openai, gemini, ollama, … |
+| Retriever | `search(query, k) -> list[Hit]` | `rag.retriever.type`: bm25, tfidf, dense, hybrid, rerank (lồng nhau được) |
+| Reranker | `score(query, passages) -> list[float]` | trong retriever `rerank`: cross_encoder, llm |
+| Chunker | `split(page) -> list[dict]` | `rag.chunking.strategy`: section, fixed, sentence, semantic |
+
+Thêm lựa chọn mới: viết class có đúng giao diện rồi đăng ký, ví dụ
+
+```python
+@LLMS.register("ten-moi")
+class MyLLM:
+    def __init__(self, model: str): ...
+    def generate(self, prompt, system="", json_mode=False) -> str: ...
+```
+
+`providers.py` giữ địa chỉ và tên biến key của các dịch vụ tương thích API OpenAI, dùng chung cho LLM và embedding.
 
 ## Luồng một câu hỏi trên web
 
@@ -62,7 +84,7 @@ là vị trí đoạn văn trong danh sách chunks. Đổi retriever bằng mộ
 frontend/js/advisor.js ──POST /api/advise──► api/app.py
    └► services/travel_advisor.py
         ├► rag/retrievers.py      tìm 5 đoạn văn gần nhất
-        ├► rag/generator.py       ghép prompt, gọi Gemini
+        ├► rag/llm.py             ghép prompt, gọi LLM theo rag.llm
         └► detect_city()          nhận ra thành phố trong câu hỏi
    └► services/hotel_recommender.py   UserKNN gợi ý khách sạn ở thành phố đó
 ◄── {answer, sources, city, hotels}
@@ -75,4 +97,4 @@ frontend/js/advisor.js ──POST /api/advise──► api/app.py
 | `GET /api/cities` | 9 thành phố |
 | `GET /api/hotels?city=` | Khách sạn (sắp theo số lượt đánh giá) |
 | `POST /api/recommend` | `{liked, city, k, model}` → danh sách gợi ý; `liked` rỗng thì dùng MostPop |
-| `POST /api/advise` | `{question, k, liked}` → câu trả lời, nguồn, thành phố, khách sạn gợi ý; trả 503 nếu chưa có Gemini key |
+| `POST /api/advise` | `{question, k, liked}` → câu trả lời, nguồn, thành phố, khách sạn gợi ý; 503 nếu chưa có kho tài liệu/key/thư viện, 502 nếu LLM lỗi |

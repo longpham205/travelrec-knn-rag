@@ -4,14 +4,15 @@
 
 - **Gợi ý khách sạn bằng KNN** (UserKNN, ItemKNN) trên dữ liệu thật [ViHoRec](https://github.com/MinhNguyenDS/ViHoRec):
   lượt đánh giá từ Booking.com, Traveloka, Ivivu cho 560 khách sạn ở 9 thành phố.
-- **Tư vấn du lịch bằng RAG** trên Wikivoyage và Wikipedia của đúng 9 thành phố đó, trả lời bằng Gemini.
+- **Tư vấn du lịch bằng RAG** trên Wikivoyage và Wikipedia của đúng 9 thành phố đó. LLM (Gemini, OpenAI, Claude,
+  Groq, Ollama…), embedding, cách tìm kiếm và cách chia đoạn đều chọn được trong `backend/configs/default.yaml`.
   Tìm tài liệu theo vector cũng là KNN trong không gian embedding.
 - **Kết nối:** câu hỏi nhắc thành phố nào thì gợi ý khách sạn ở thành phố đó.
 
 ## Bắt đầu nhanh (Windows)
 
 ```bat
-bin\setup.bat       :: tạo .venv, cài thư viện, tạo .env (điền GEMINI_API_KEY vào đây)
+bin\setup.bat       :: tạo .venv, cài thư viện, tạo .env (điền API key vào đây)
 bin\pipeline.bat    :: tải dữ liệu, lấy wiki, chia đoạn, đánh giá
 bin\run.bat         :: mở http://127.0.0.1:8000
 bin\test.bat        :: ruff + pytest
@@ -27,7 +28,7 @@ backend/      logic Python
   core/         config, logging, xử lý chữ tiếng Việt, đọc/ghi JSONL
   data/         tải ViHoRec, lấy trang wiki
   recsys/       Random, MostPop, UserKNN, ItemKNN
-  rag/          chia đoạn, BM25 / Dense / Hybrid, Gemini
+  rag/          chia đoạn, embedding, BM25 / TF-IDF / Dense / Hybrid / Rerank, adapter LLM
   evaluation/   chỉ số gợi ý, chỉ số RAG, bootstrap, Wilcoxon
   services/     ghép thuật toán thành chức năng cho API
   api/          FastAPI

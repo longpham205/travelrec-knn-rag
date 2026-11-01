@@ -57,6 +57,10 @@ def page_path(out_dir: Path, site: str, lang: str, title: str) -> Path:
     return out_dir / f"{site}_{lang}_{slugify(title)}.json"
 
 
+def load_pages(wiki_dir: Path) -> list[dict]:
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(wiki_dir.glob("*.json"))]
+
+
 def save_page(page: dict, city: str, path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({**page, "city": city}, ensure_ascii=False, indent=1), encoding="utf-8")

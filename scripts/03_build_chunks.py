@@ -1,20 +1,18 @@
-"""Chia các trang wiki đã tải thành đoạn → data/processed/chunks.jsonl."""
+"""Chia các trang wiki đã tải thành đoạn theo rag.chunking → data/processed/chunks.jsonl."""
 
-import json
 from collections import Counter
 
 from backend.core.config import load_config
 from backend.core.io import write_jsonl
 from backend.core.logging import get_logger
-from backend.rag.chunking import chunk_page
+from backend.data.wiki import load_pages
+from backend.rag.chunking import build_chunker, chunk_pages
 
 cfg = load_config()
 log = get_logger("03_build_chunks", cfg["paths"]["logs"] / "03_build_chunks.log")
 rag = cfg["rag"]
-chunks = []
-for path in sorted(cfg["paths"]["wiki"].glob("*.json")):
-    page = json.loads(path.read_text(encoding="utf-8"))
-    chunks += chunk_page(page, **rag["chunk"], skip_sections=rag["skip_sections"])
+log.info("Chia đoạn: %s", rag["chunking"])
+chunks = chunk_pages(load_pages(cfg["paths"]["wiki"]), build_chunker(rag["chunking"], rag["embedding"]))
 
 out = cfg["paths"]["processed"] / "chunks.jsonl"
 write_jsonl(out, chunks)
