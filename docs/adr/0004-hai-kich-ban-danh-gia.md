@@ -19,5 +19,8 @@ Báo cáo song song hai kịch bản trên cùng tham số (chọn trên val ở
 ## Hệ quả
 
 - Ở kịch bản theo thành phố, UserKNN 0.520 so với MostPop 0.378 (p < 0.001), ItemKNN cũng vượt MostPop.
+- Bổ sung (01/11/2026): EDA cho thấy 9,3% khách sạn test là nơi người dùng đã ở, mà protocol loại khách sạn đã ở
+  khỏi gợi ý. Giữ protocol này cho bảng chính (để so với bài báo), thêm bảng phụ `recsys_allow_repeat` chấm lại
+  khi cho phép gợi ý lại. UserKNN toàn cục 0.130 → 0.155, theo thành phố 0.520 → 0.573; thứ tự các mô hình không đổi.
 - Kịch bản 2 dùng thành phố của khách sạn đúng, tức giả định đã biết điểm đến. Báo cáo phải nói rõ giả định này,
   và không được so số của kịch bản 2 với số trong bài báo.

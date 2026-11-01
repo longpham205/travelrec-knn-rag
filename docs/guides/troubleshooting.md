@@ -10,4 +10,6 @@
 | `TypeError: ... unexpected keyword argument` khi khởi động | Gõ sai tên tham số trong config, hoặc tham số không áp dụng cho provider đó | Xem docstring của class tương ứng trong `backend/rag/` |
 | `FileNotFoundError: ... data/raw/vihorec/train.csv` | Chưa tải ViHoRec | `bin\pipeline.bat 01` |
 | Nhà cung cấp báo model không tồn tại | Tên model trong config đã cũ (ví dụ `gemini-2.5-flash` không còn mở cho người dùng mới từ 11/2026) | Xem danh sách model của nhà cung cấp, sửa `rag.llm.model` |
+| `429 RESOURCE_EXHAUSTED` từ Gemini | Gói miễn phí: 20 lượt gọi/ngày cho mỗi model (11/2026) | Đợi sang ngày, đổi sang model Gemini khác (quota tính riêng từng model), dùng nhà cung cấp khác, hoặc bật tính phí |
+| `503 UNAVAILABLE` từ Gemini | Model đang quá tải | Chạy lại sau; script 04 tự bỏ qua đoạn đã làm |
 | Cổng 8000 đang bị dùng | Server cũ chưa tắt | Tắt cửa sổ cũ, hoặc chạy uvicorn với `--port 8001` |

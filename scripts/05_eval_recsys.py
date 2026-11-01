@@ -4,6 +4,7 @@
 2. Chấm tập test một lần (lịch sử = train) ở hai kịch bản: toàn cục và theo thành phố.
 3. Ghi bảng kết quả kèm CI 95% bootstrap và p-value Wilcoxon so với MostPop,
    cùng bảng chia nhỏ theo độ dài lịch sử người dùng và theo thành phố của khách sạn cần đoán.
+4. Bảng phụ: chấm lại khi cho phép gợi ý cả khách sạn đã ở (9,3% khách sạn test là nơi người dùng đã ở).
 """
 
 import itertools
@@ -69,7 +70,7 @@ buckets = {
 target_city = data.item_city[test_t]
 
 # 2–3. Chấm test một lần cho mỗi kịch bản
-rows, by_history, by_city = [], [], []
+rows, by_history, by_city, repeat = [], [], [], []
 for scenario, item_city in (("toàn cục", None), ("theo thành phố", data.item_city)):
     results = {name: evaluate(m.fit(X), X, test_u, test_t, rc["ks"], item_city)
                for name, m in models.items()}
@@ -87,13 +88,18 @@ for scenario, item_city in (("toàn cục", None), ("theo thành phố", data.it
         by_city.append({"kịch bản": scenario, "mô hình": name,
                         **{f"{c} ({(target_city == c).sum()})": round(r10[target_city == c].mean(), 4)
                            for c in sorted(set(target_city))}})
+        rep = evaluate(models[name], X, test_u, test_t, [10], item_city, exclude_seen=False)
+        repeat.append({"kịch bản": scenario, "mô hình": name, "R@10 loại KS đã ở": round(r10.mean(), 4),
+                       "R@10 cho gợi ý lại": round(rep["Recall@10"].mean(), 4),
+                       "NDCG@10 cho gợi ý lại": round(rep["NDCG@10"].mean(), 4)})
 
 table = pd.DataFrame(rows)
 table.to_csv(out_dir / "recsys_results.csv", index=False)
 pd.DataFrame(tuning).to_csv(out_dir / "recsys_tuning.csv", index=False)
 cols = ["kịch bản", "mô hình", "Recall@10", "Recall@10 CI95", "NDCG@10", "MRR", "p vs MostPop"]
 write_md(table[cols], "recsys_results.md")
-for name, df in (("recsys_by_history", pd.DataFrame(by_history)), ("recsys_by_city", pd.DataFrame(by_city))):
+extra = {"recsys_by_history": by_history, "recsys_by_city": by_city, "recsys_allow_repeat": repeat}
+for name, df in ((n, pd.DataFrame(r)) for n, r in extra.items()):
     df.to_csv(out_dir / f"{name}.csv", index=False)
     write_md(df, f"{name}.md")
 
@@ -101,5 +107,6 @@ log.info("Kết quả trên test:\n%s", table[cols].to_string(index=False))
 log.info("Recall@10 theo số lượt trong train (số người trong ngoặc):\n%s",
          pd.DataFrame(by_history).to_string(index=False))
 log.info("Recall@10 theo thành phố của khách sạn cần đoán:\n%s", pd.DataFrame(by_city).to_string(index=False))
+log.info("Biến thể cho phép gợi ý lại khách sạn đã ở:\n%s", pd.DataFrame(repeat).to_string(index=False))
 log.info("Đối chiếu bài báo (toàn cục, R@10): MostPop 0.1103, ItemKNN 0.0865, UserKNN 0.1291")
 log.info("Đã ghi %s", out_dir)

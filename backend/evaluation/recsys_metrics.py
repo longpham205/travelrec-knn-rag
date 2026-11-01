@@ -29,15 +29,19 @@ def evaluate(
     targets: np.ndarray,
     ks: list[int],
     item_city: np.ndarray | None = None,
+    exclude_seen: bool = True,
 ) -> dict[str, np.ndarray]:
     """Trả về chỉ số theo từng user (để tính khoảng tin cậy và kiểm định sau).
 
     item_city: nếu có, chỉ xếp hạng trong các khách sạn cùng thành phố với khách sạn mục tiêu
     (kịch bản "theo điểm đến": người dùng đã chọn thành phố).
+    exclude_seen: loại khách sạn đã có trong lịch sử (protocol của bài báo). Đặt False để xem biến thể
+    cho phép gợi ý lại, vì 9,3% khách sạn test là nơi người dùng đã ở.
     """
     V = X_hist[users]
     scores = model.score(V, exclude_users=users).astype(float)
-    scores[V > 0] = -np.inf  # không gợi ý lại khách sạn đã ở
+    if exclude_seen:
+        scores[V > 0] = -np.inf
     if item_city is not None:
         scores[item_city[None, :] != item_city[targets][:, None]] = -np.inf
     ranks = rank_of(scores, targets)

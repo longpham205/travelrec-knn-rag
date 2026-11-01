@@ -93,14 +93,17 @@ hành chính). Cần thêm trang ở giai đoạn 3.
 | File | Tạo bởi | Ghi chú |
 |---|---|---|
 | `qa_generated.jsonl` | `scripts/04` (Gemini) | Câu hỏi sinh từ một đoạn văn |
+| `qa_claude.jsonl` | Một phiên Claude riêng, không biết cách hệ thống được xây | Chi tiết và yêu cầu đã giao: `data/eval/README.md` |
 | `qa_verified.jsonl` | Nhóm duyệt từ file trên | Thêm trường `verified_by` |
 | `qa_manual.jsonl` | Thành viên tự viết | Gồm cả câu ngoài phạm vi (`gold_chunk` = null) |
 
 ```json
 {"gold_chunk": "wikivoyage:vi:Huế#12", "gold_page": "wikivoyage:vi:Huế", "gold_text": "<nội dung đoạn gốc>",
- "city": "Huế", "source": "llm", "question": "Ở Huế nên ăn món gì vào buổi sáng?", "answer": "Bún bò Huế"}
+ "city": "Huế", "source": "llm", "generator": "gemini-3.5-flash",
+ "question": "Ở Huế nên ăn món gì vào buổi sáng?", "answer": "Bún bò Huế"}
 ```
 
+`generator` ghi model đã sinh câu hỏi (script xoay vòng nhiều model khi hết quota, xem `rag.qa_generation.rotate_models`).
 `gold_page` và `gold_text` giúp chấm được với mọi cách chia đoạn: đoạn tìm được tính là đúng nếu cùng trang và
 trùng ≥ 50% âm tiết với đoạn gốc (so với đoạn ngắn hơn). Câu ngoài phạm vi để `gold_text` rỗng.
 

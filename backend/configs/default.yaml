@@ -97,9 +97,12 @@ rag:
   #   {provider: openai_compatible, base_url: http://localhost:1234/v1, api_key_env: LMSTUDIO_KEY, model: ...}
 
   qa_generation:
-    per_city: 120          # số đoạn lấy mẫu mỗi thành phố để sinh câu hỏi
+    per_city: 12           # số đoạn lấy mẫu mỗi thành phố (9 thành phố → ~100 câu)
+    delay: 4               # giây nghỉ giữa hai lần gọi, tránh vượt giới hạn gói miễn phí
     seed: 42
     llm: {temperature: 0.7}  # ghi đè rag.llm khi sinh câu hỏi (có thể đổi cả provider/model)
+    # Gói Gemini miễn phí: 20 lượt/ngày cho mỗi model; hết quota thì chuyển lần lượt sang các model này
+    rotate_models: [gemini-3-flash-preview, gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-flash-lite-latest]
 
   # ---- Thí nghiệm cho scripts/06_eval_rag.py: mỗi mục một cấu hình, bỏ trống thì dùng mặc định ở trên --
   # Thí nghiệm cần thư viện chưa cài (sentence-transformers) hoặc key chưa có sẽ được bỏ qua kèm cảnh báo.

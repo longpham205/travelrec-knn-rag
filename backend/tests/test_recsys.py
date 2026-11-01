@@ -64,6 +64,13 @@ def test_evaluate_masks_seen_and_city():
     assert res["Recall@1"][0] == 1.0
 
 
+def test_evaluate_allow_repeat():
+    # Khách sạn 0 phổ biến nhất (2 lượt) và user 0 đã ở: loại thì không đoán trúng, cho phép thì hạng 1
+    assert evaluate(MostPop().fit(X), X, np.array([0]), np.array([0]), [1])["Recall@1"][0] == 0.0
+    res = evaluate(MostPop().fit(X), X, np.array([0]), np.array([0]), [1], exclude_seen=False)
+    assert res["Recall@1"][0] == 1.0
+
+
 def test_stats():
     v = np.array([0, 1, 1, 0, 1], dtype=float)
     mean, lo, hi = bootstrap_ci(v, n=2000)

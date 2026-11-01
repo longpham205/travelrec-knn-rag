@@ -8,8 +8,10 @@ Chạy lại được: các đoạn đã xử lý sẽ bỏ qua. Sau khi chạy,
 qa_verified.jsonl (thêm trường "verified_by").
 """
 
+import itertools
 import json
 import random
+import time
 
 from backend.core.config import load_config
 from backend.core.io import append_jsonl, read_jsonl
@@ -38,24 +40,51 @@ done = {r["gold_chunk"] for r in read_jsonl(out)} if out.exists() else set()
 
 # Lấy mẫu phân tầng theo thành phố để thành phố có nhiều tài liệu không lấn át
 rng = random.Random(rag["qa_generation"]["seed"])
-sample = []
-for city in cfg["cities"]:
-    pool = [c for c in chunks if c["city"] == city]
-    sample += rng.sample(pool, min(rag["qa_generation"]["per_city"], len(pool)))
+per_city = [
+    rng.sample(pool, min(rag["qa_generation"]["per_city"], len(pool)))
+    for pool in ([c for c in chunks if c["city"] == city] for city in cfg["cities"])
+]
+# Xen kẽ các thành phố (Đà Lạt, Nha Trang, …, rồi vòng lại), để nếu bị dừng giữa chừng vì hết quota
+# thì các câu đã sinh vẫn chia đều cho mọi thành phố
+sample = [c for group in itertools.zip_longest(*per_city) for c in group if c is not None]
 
 qa_cfg = rag["qa_generation"]
-llm = build_llm(rag["llm"], **qa_cfg.get("llm", {}))
-log.info("LLM sinh câu hỏi: %s", {**rag["llm"], **qa_cfg.get("llm", {})})
+log.info("Sinh câu hỏi cho %d đoạn (%d đoạn đã làm ở lần chạy trước sẽ bỏ qua)",
+         len(sample), sum(c["id"] in done for c in sample))
+base_cfg = {**rag["llm"], **qa_cfg.get("llm", {})}
+# Hết quota (lỗi 429) thì chuyển sang model kế tiếp trong rotate_models (quota miễn phí tính riêng từng model)
+models = [base_cfg["model"]] + [m for m in qa_cfg.get("rotate_models", []) if m != base_cfg["model"]]
+current, llm = 0, None
+
+
+def is_quota_error(e: Exception) -> bool:
+    return "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e)
+
+
 for i, c in enumerate(sample, start=1):
     if c["id"] in done:
         continue
-    try:
-        qa = json.loads(llm.generate(PROMPT.format(**c), json_mode=True))
-    except Exception as e:  # lỗi mạng / quota / JSON hỏng: bỏ qua đoạn này, chạy lại sau
-        log.warning("[%d/%d] lỗi %s: %s", i, len(sample), c["id"], e)
-        continue
-    if qa.get("skip") or not qa.get("question"):
-        qa = {"question": None, "answer": None}
-    append_jsonl(out, {"gold_chunk": c["id"], "gold_page": page_id(c), "gold_text": c["text"],
-                       "city": c["city"], "source": "llm", **qa})
-    log.info("[%d/%d] %s", i, len(sample), qa["question"])
+    while current < len(models):
+        if llm is None:
+            llm = build_llm(base_cfg, model=models[current])
+            log.info("Dùng model %s", models[current])
+        time.sleep(qa_cfg.get("delay", 0))  # tránh vượt giới hạn số lần gọi mỗi phút
+        try:
+            qa = json.loads(llm.generate(PROMPT.format(**c), json_mode=True))
+        except Exception as e:
+            if is_quota_error(e):
+                log.warning("Model %s hết quota, chuyển model kế tiếp", models[current])
+                current, llm = current + 1, None
+                continue
+            # lỗi mạng / quá tải / JSON hỏng: bỏ qua đoạn này, lần chạy sau làm lại
+            log.warning("[%d/%d] lỗi %s: %s", i, len(sample), c["id"], str(e)[:200])
+            break
+        if qa.get("skip") or not qa.get("question"):
+            qa = {"question": None, "answer": None}
+        append_jsonl(out, {"gold_chunk": c["id"], "gold_page": page_id(c), "gold_text": c["text"],
+                           "city": c["city"], "source": "llm", "generator": models[current], **qa})
+        log.info("[%d/%d] %s", i, len(sample), qa["question"])
+        break
+    if current >= len(models):
+        log.warning("Mọi model đều hết quota; dừng ở đoạn %d/%d, chạy lại sau để làm tiếp", i, len(sample))
+        break

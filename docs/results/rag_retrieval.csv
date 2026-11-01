@@ -1,0 +1,7 @@
+thí nghiệm,bộ câu hỏi,n,số đoạn,Hit@1,Hit@3,Hit@5,Hit@10,MRR
+bm25,qa_claude.jsonl,102,1021,0.2843,0.3529,0.3922,0.4804,0.3387
+bm25,qa_generated.jsonl,84,1021,0.369,0.4524,0.4762,0.5119,0.4187
+tfidf,qa_claude.jsonl,102,1021,0.2843,0.3627,0.3922,0.4608,0.3364
+tfidf,qa_generated.jsonl,84,1021,0.3095,0.4524,0.4881,0.5119,0.3844
+bm25_sentence_chunks,qa_claude.jsonl,102,1600,0.3039,0.3824,0.4216,0.4314,0.3508
+bm25_sentence_chunks,qa_generated.jsonl,84,1600,0.381,0.4643,0.4762,0.5119,0.426

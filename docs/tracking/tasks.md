@@ -6,7 +6,6 @@ Cập nhật khi nhận hoặc xong việc. Cột "Ai" ghi tên thành viên ph�
 
 | Việc | Giai đoạn | Ai | Ghi chú |
 |---|---|---|---|
-| Quyết định: có thêm biến thể đánh giá "cho phép gợi ý lại khách sạn đã ở" không | 2 | | 9,3% khách sạn test là nơi đã ở (xem log 01/11) |
 | Bổ sung trang wiki cho Phan Thiết (Mũi Né…) và Quy Nhơn | 3 | | Kiểm tra lại bảng độ phủ |
 | Chạy thử adapter với dịch vụ thật khi có key (OpenAI, Claude, Groq…) và Ollama tại máy | 6 | | Hiện chỉ Gemini đã chạy thật |
 
@@ -14,7 +13,7 @@ Cập nhật khi nhận hoặc xong việc. Cột "Ai" ghi tên thành viên ph�
 
 | Việc | Giai đoạn |
 |---|---|
-| Chạy bước 04, nhóm duyệt ≥150 câu → `qa_verified.jsonl` | 4 |
+| Nhóm duyệt 186 câu trong `qa_generated.jsonl` và `qa_claude.jsonl` (loại câu kém, ghi tỉ lệ loại) → `qa_verified.jsonl` | 4 |
 | Mỗi người viết ~20 câu hỏi thật + ~30 câu ngoài phạm vi → `qa_manual.jsonl` | 4 |
 | Cài sentence-transformers, chạy `06_eval_rag` cho các thí nghiệm trong config; thử thêm embedding `multilingual-e5-small`, `bkai-foundation-models/vietnamese-bi-encoder`, `gemini-embedding-2`, reranker, các cách chia đoạn | 5 |
 | Chấm câu trả lời: F1, độ bám tài liệu, tỉ lệ từ chối đúng | 6 |

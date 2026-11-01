@@ -2,6 +2,30 @@
 
 Ghi mới nhất lên trên. Mỗi mục: làm gì, kết quả (kèm số nếu có), vấn đề còn lại.
 
+## 01/11/2026 (khuya): biến thể cho phép gợi ý lại, sinh bộ câu hỏi
+
+- Nhóm chọn: giữ protocol loại khách sạn đã ở cho bảng chính, thêm bảng phụ cho phép gợi ý lại
+  (`docs/results/recsys_allow_repeat.md`). R@10 toàn cục: MostPop 0.110 → 0.124, UserKNN 0.130 → 0.155,
+  ItemKNN 0.107 → 0.128; thứ tự không đổi. Bảng chính chạy lại giữ nguyên số.
+- Sinh câu hỏi bằng Gemini (`gemini-3.5-flash`, 108 đoạn): chỉ được **21 câu** (24 dòng, 3 đoạn bị LLM bỏ qua).
+  Gói miễn phí giới hạn **20 lượt gọi/ngày cho mỗi model**; các lượt sau lỗi 429, vài lượt lỗi 503 (quá tải).
+  Câu đã sinh dồn vào Đà Lạt (11), Nha Trang (7): đã sửa script để xen kẽ các thành phố.
+  Đọc mẫu 12 câu: tự nhiên, đúng ý đoạn văn, nhiều câu hỏi về giá vé/chi phí.
+- Đánh giá tìm kiếm trên 21 câu (n nhỏ, chỉ để tham khảo): BM25 Hit@5 = 0.52, MRR = 0.45; TF-IDF Hit@5 = 0.52,
+  MRR = 0.43; BM25 với chia đoạn theo câu Hit@5 = 0.52, MRR = 0.48. Dense/hybrid chưa chạy (chưa cài
+  sentence-transformers).
+- Lưu ý: web demo dùng chung quota 20 lượt/ngày với script sinh câu hỏi.
+- Thêm xoay vòng model khi hết quota (`rotate_models`) và trường `generator`. Chạy lại: đủ 108 đoạn, **84 câu hỏi**
+  (24 đoạn bị LLM bỏ qua vì không hữu ích cho khách du lịch). Đều hơn giữa các thành phố: 7–12 câu mỗi nơi.
+  Theo model: gemini-3.5-flash 21 câu (bỏ 3/24), gemini-3-flash-preview 21 (bỏ 0/21), gemini-3.5-flash-lite 42
+  (bỏ 21/63, bản lite bỏ qua nhiều hơn hẳn).
+- Đánh giá tìm kiếm trên 84 câu: BM25 Hit@5 = 0.48, MRR = 0.42; TF-IDF Hit@5 = 0.49, MRR = 0.38; BM25 + chia
+  đoạn theo câu Hit@5 = 0.48, MRR = 0.43. Chưa ai duyệt bộ câu hỏi; dense/hybrid chưa chạy.
+- Thêm bộ câu hỏi thứ hai do **một phiên Claude riêng** viết (không được đọc code/tài liệu dự án, tránh thiên vị):
+  102 câu từ 114 đoạn mới (`tools/make_independent_qa_source.py`, seed 2026). Yêu cầu giao cho phiên lưu nguyên văn
+  ở `data/eval/README.md`. Câu diễn đạt lại nhiều hơn nên **khó hơn với tìm theo từ khoá**: BM25 Hit@5 = 0.39,
+  MRR = 0.34 (so với 0.48 / 0.42 trên bộ Gemini); TF-IDF 0.39 / 0.34; BM25 + chia theo câu 0.42 / 0.35.
+
 ## 01/11/2026 (đêm): hoàn thiện phần KNN (giai đoạn 2)
 
 - Thêm shrinkage {0, 5, 20} vào lưới chọn tham số. UserKNN giữ nguyên (k=50, cosine, shrink=0). ItemKNN tốt lên:
