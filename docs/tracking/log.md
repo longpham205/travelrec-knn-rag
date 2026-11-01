@@ -2,6 +2,15 @@
 
 Ghi mới nhất lên trên. Mỗi mục: làm gì, kết quả (kèm số nếu có), vấn đề còn lại.
 
+## 02/11/2026 (chiều): thêm Groq, đổi LLM mặc định
+
+- Nhóm thêm `GROQ_API_KEY`. Groq có 11 model, trong đó 3 model chat: `openai/gpt-oss-120b`, `openai/gpt-oss-20b`,
+  `qwen/qwen3.8-27b`. Thử cả 3 qua RAG (dense e5-base) với 3 câu: đều ~1 giây/câu, bám tài liệu, từ chối đúng câu
+  ngoài phạm vi (Sa Pa). qwen viết tiếng Việt trôi chảy và trích nguồn rõ nhất → LLM mặc định của web đổi sang
+  `groq / qwen/qwen3.8-27b`. Sinh câu hỏi (bước 04) vẫn giữ Gemini như cũ.
+- Thử qua API: "Ở Hội An nên ăn món gì?" trả lời đúng trong 1,5 s kèm khách sạn Hội An; "Đi Hà Nội nên ăn gì?" từ chối,
+  không gợi ý khách sạn. Đây là lần đầu adapter tương thích OpenAI (Groq) chạy với dịch vụ thật.
+
 ## 02/11/2026: kho tài liệu đầy đủ hơn, so sánh cách tìm kiếm (giai đoạn 3, 5)
 
 - Trang Wikipedia "Nha Trang", "Vũng Tàu", "Phan Thiết", "Quy Nhơn" chỉ còn mô tả phường sau sắp xếp hành chính;

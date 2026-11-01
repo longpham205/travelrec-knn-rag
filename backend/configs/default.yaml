@@ -87,8 +87,8 @@ rag:
 
   # ---- LLM: gemini | openai | anthropic | groq | openrouter | deepseek | ollama | openai_compatible ----
   llm:
-    provider: gemini
-    model: gemini-3.5-flash      # 01/11/2026: 2.5-flash đã ngừng cho người dùng mới; 3.8-flash đang lỗi 504
+    provider: groq               # 02/11/2026: gói miễn phí rộng hơn Gemini (20 lượt/ngày/model), ~1 giây/câu
+    model: qwen/qwen3.8-27b      # thử 3 model chat của Groq: qwen trả lời tiếng Việt trôi chảy, trích nguồn rõ nhất
     temperature: 0.3
     max_tokens: null
     timeout: 60                  # giây; quá thời gian thì báo lỗi thay vì treo
@@ -96,7 +96,8 @@ rag:
   #   {provider: openai, model: gpt-4.1-mini, temperature: 0.3}
   #   {provider: anthropic, model: claude-opus-5-5, max_tokens: 16000, effort: low}
   #       (Claude không nhận temperature; fallbacks mặc định "default", đặt null nếu model không hỗ trợ)
-  #   {provider: groq, model: llama-3.3-70b-versatile}
+  #   {provider: gemini, model: gemini-3.5-flash, temperature: 0.3}   (gói miễn phí 20 lượt/ngày/model)
+  #   {provider: groq, model: openai/gpt-oss-120b}
   #   {provider: ollama, model: qwen2.5:7b}
   #   {provider: openai_compatible, base_url: http://localhost:1234/v1, api_key_env: LMSTUDIO_KEY, model: ...}
 
@@ -104,7 +105,8 @@ rag:
     per_city: 12           # số đoạn lấy mẫu mỗi thành phố (9 thành phố → ~100 câu)
     delay: 4               # giây nghỉ giữa hai lần gọi, tránh vượt giới hạn gói miễn phí
     seed: 42
-    llm: {temperature: 0.7}  # ghi đè rag.llm khi sinh câu hỏi (có thể đổi cả provider/model)
+    # Ghi đè rag.llm khi sinh câu hỏi; giữ Gemini như lúc tạo qa_generated.jsonl để chạy tiếp cùng nguồn
+    llm: {provider: gemini, model: gemini-3.5-flash, temperature: 0.7}
     # Gói Gemini miễn phí: 20 lượt/ngày cho mỗi model; hết quota thì chuyển lần lượt sang các model này
     rotate_models: [gemini-3-flash-preview, gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-flash-lite-latest]
 

@@ -6,7 +6,7 @@ Cập nhật khi nhận hoặc xong việc. Cột "Ai" ghi tên thành viên ph�
 
 | Việc | Giai đoạn | Ai | Ghi chú |
 |---|---|---|---|
-| Chạy thử adapter với dịch vụ thật khi có key (OpenAI, Claude, Groq…) và Ollama tại máy | 6 | | Hiện chỉ Gemini đã chạy thật |
+| Chạy thử adapter với dịch vụ thật khi có key (OpenAI, Claude…) và Ollama tại máy | 6 | | Gemini và Groq đã chạy thật |
 
 ## Sau đó
 

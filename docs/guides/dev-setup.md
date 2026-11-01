@@ -4,8 +4,8 @@
 
 - Python 3.11 trở lên (dự án đang dùng 3.12). Kiểm tra: `python --version`.
 - Git.
-- API key của ít nhất một nhà cung cấp LLM cho phần tư vấn (Gemini có gói miễn phí:
-  <https://aistudio.google.com/apikey>), hoặc Ollama chạy tại máy (không cần key).
+- API key cho phần tư vấn. Cấu hình mặc định dùng **Groq** (miễn phí: <https://console.groq.com>, mục API Keys).
+  Bước sinh câu hỏi dùng Gemini (miễn phí: <https://aistudio.google.com/apikey>). Hoặc dùng Ollama tại máy (không cần key).
 
 ## Các bước (Windows)
 

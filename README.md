@@ -4,8 +4,9 @@
 
 - **Gợi ý khách sạn bằng KNN** (UserKNN, ItemKNN) trên dữ liệu thật [ViHoRec](https://github.com/MinhNguyenDS/ViHoRec):
   lượt đánh giá từ Booking.com, Traveloka, Ivivu cho 560 khách sạn ở 9 thành phố.
-- **Tư vấn du lịch bằng RAG** trên Wikivoyage và Wikipedia của đúng 9 thành phố đó. LLM (Gemini, OpenAI, Claude,
-  Groq, Ollama…), embedding, cách tìm kiếm và cách chia đoạn đều chọn được trong `backend/configs/default.yaml`.
+- **Tư vấn du lịch bằng RAG** trên Wikivoyage và Wikipedia của đúng 9 thành phố đó. Mặc định: tìm đoạn văn bằng
+  dense e5-base, trả lời bằng Groq (qwen). LLM (Gemini, OpenAI, Claude, Groq, Ollama…), embedding, cách tìm kiếm và
+  cách chia đoạn đều chọn được trong `backend/configs/default.yaml`.
   Tìm tài liệu theo vector cũng là KNN trong không gian embedding.
 - **Kết nối:** câu hỏi nhắc thành phố nào thì gợi ý khách sạn ở thành phố đó.
 
