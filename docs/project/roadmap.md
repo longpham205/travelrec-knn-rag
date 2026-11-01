@@ -13,9 +13,9 @@ Trạng thái: ✅ xong · 🟡 đang làm / còn thiếu · ⬜ chưa bắt đ�
 | 3 | Kho tài liệu | lấy wiki 9 thành phố, chia đoạn | đủ tài liệu cho cả 9 thành phố | ✅ 34 trang, 1.267 đoạn |
 | 4 | Bộ câu hỏi | LLM sinh, nhóm duyệt, tự viết, câu ngoài phạm vi | ≥150 câu đã duyệt, có tỉ lệ loại | 🟡 186 câu do LLM sinh (Gemini 84, Claude độc lập 102), chưa duyệt |
 | 5 | Tìm kiếm | BM25, TF-IDF, Dense, Hybrid, rerank, cách chia đoạn | bảng Hit@K/MRR so sánh | ✅ chọn dense e5-base (ADR-0008) |
-| 6 | Sinh câu trả lời | prompt, so sánh LLM, chấm câu trả lời | bảng F1, độ bám tài liệu, tỉ lệ từ chối | ⬜ |
+| 6 | Sinh câu trả lời | prompt, chấm câu trả lời bằng LLM khác hãng | bảng đúng, bám tài liệu, tỉ lệ từ chối | 🟡 đã chấm 70 câu với Groq qwen; chưa so nhiều LLM |
 | 7 | API + web | endpoint, giao diện, nối hai phần | integration test pass, demo end-to-end | ✅ chạy thật với Gemini |
-| 8 | Báo cáo | notebook kết quả, README, slide | chạy lại từ đầu ra đúng số | ⬜ |
+| 8 | Báo cáo | notebook kết quả, README, slide | chạy lại từ đầu ra đúng số | 🟡 có notebook kết quả + 5 hình |
 
 ## Kết quả đã có
 

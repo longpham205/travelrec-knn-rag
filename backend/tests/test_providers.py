@@ -120,3 +120,30 @@ def test_llm_reranker_parses_scores():
             return '{"scores": [2, 9]}'
 
     assert LLMReranker(FakeLLM()).score("q", ["a", "b"]) == [2.0, 9.0]
+
+
+def test_rotating_llm_switches_on_quota_only():
+    from backend.rag.llm import QuotaExhausted, RotatingLLM
+
+    calls = []
+
+    class Fake:
+        def __init__(self, model):
+            self.model = model
+
+        def generate(self, prompt, system="", json_mode=False):
+            calls.append(self.model)
+            if self.model == "a":
+                raise RuntimeError("429 RESOURCE_EXHAUSTED")
+            if prompt == "lỗi khác":
+                raise RuntimeError("503 UNAVAILABLE")
+            return f"{self.model}:{prompt}"
+
+    llm = RotatingLLM({"model": "a"}, ["b", "a"], factory=lambda cfg, model: Fake(model))
+    assert llm.models == ["a", "b"]
+    assert llm.generate("x") == "b:x" and llm.model == "b" and calls == ["a", "b"]
+    with pytest.raises(RuntimeError, match="503"):  # lỗi không phải quota thì ném ra, không chuyển model
+        llm.generate("lỗi khác")
+    assert llm.model == "b"
+    with pytest.raises(QuotaExhausted):
+        RotatingLLM({"model": "a"}, factory=lambda cfg, model: Fake(model)).generate("x")

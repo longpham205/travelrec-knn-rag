@@ -110,6 +110,15 @@ rag:
     # Gói Gemini miễn phí: 20 lượt/ngày cho mỗi model; hết quota thì chuyển lần lượt sang các model này
     rotate_models: [gemini-3-flash-preview, gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-flash-lite-latest]
 
+  # ---- Chấm câu trả lời (scripts/07_eval_answers.py) ------------------------------------------------
+  answer_eval:
+    per_file: 25           # số câu lấy mẫu từ mỗi bộ câu hỏi trong phạm vi; câu ngoài phạm vi lấy hết
+    seed: 7
+    # Giám khảo nên khác hãng với LLM trả lời (rag.llm), để LLM không tự chấm bài của chính nó
+    judge: {provider: gemini, model: gemini-3.5-flash, temperature: 0}
+    judge_rotate_models: [gemini-3-flash-preview, gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-flash-lite-latest]
+    delay: 4
+
   # ---- Thí nghiệm cho scripts/06_eval_rag.py: mỗi mục một cấu hình, bỏ trống thì dùng mặc định ở trên --
   # Thí nghiệm cần thư viện chưa cài (sentence-transformers) hoặc key chưa có sẽ được bỏ qua kèm cảnh báo.
   # Các model embedding khai báo một lần bằng YAML anchor (&tên) rồi dùng lại (*tên).

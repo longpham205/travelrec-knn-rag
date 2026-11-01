@@ -11,9 +11,9 @@ Chạy riêng vài bước: `bin\pipeline.bat 04 06`. Log mỗi bước ghi vào
         │                                            │
         │                                     04 generate_qa   (LLM, chạy riêng)
         │                                            │
- 05 eval_recsys                               06 eval_rag
-        │                                            │
- docs/results/recsys_*.{csv,md}               docs/results/rag_retrieval.csv
+ 05 eval_recsys                               06 eval_rag        07 eval_answers  (LLM trả lời + LLM chấm)
+        │                                            │                  │
+ docs/results/recsys_*.{csv,md}               rag_retrieval.*    rag_answers.jsonl, rag_answers_summary.md
 ```
 
 | Bước | Đầu vào | Đầu ra | Kiểm tra |
@@ -23,7 +23,8 @@ Chạy riêng vài bước: `bin\pipeline.bat 04 06`. Log mỗi bước ghi vào
 | `03_build_chunks` | `data/raw/wiki/` | `data/processed/chunks.jsonl` | bảng số đoạn theo thành phố × nguồn |
 | `04_generate_qa` | `chunks.jsonl`, key của LLM đang chọn | `data/eval/qa_generated.jsonl` | đọc thử vài chục câu; chạy lại thì bỏ qua đoạn đã làm; hết quota thì tự chuyển model trong `rotate_models` |
 | `05_eval_recsys` | `data/raw/vihorec/` | `docs/results/recsys_{results,tuning,by_history,by_city,allow_repeat}.*` | số toàn cục khớp bài báo |
-| `06_eval_rag` | `chunks.jsonl`, `data/eval/qa_*.jsonl` | `docs/results/rag_retrieval.csv` | |
+| `06_eval_rag` | `chunks.jsonl`, `data/eval/qa_*.jsonl` | `docs/results/rag_retrieval.{csv,md}` | |
+| `07_eval_answers` | như 06, key của LLM trả lời và giám khảo | `docs/results/rag_answers.jsonl`, `rag_answers_summary.md` | đọc vài câu trả lời và lý do giám khảo chấm |
 
 ## Chi tiết bước 05 (đánh giá gợi ý)
 
@@ -54,3 +55,21 @@ experiments:
 Với mỗi câu hỏi có đoạn gốc, lấy 10 đoạn đầu, tính Hit@1/3/5/10 và MRR. Thí nghiệm cần thư viện chưa cài hoặc
 key chưa có sẽ bị bỏ qua kèm cảnh báo trong log. Embedding được lưu cache trong `data/processed/emb_*.npy`
 theo cả cấu hình model lẫn nội dung đoạn, nên chạy lại không phải tính lại.
+
+## Chi tiết bước 07 (chấm câu trả lời)
+
+Lấy mẫu `rag.answer_eval.per_file` câu từ mỗi bộ câu hỏi trong phạm vi, cộng mọi câu ngoài phạm vi
+(`data/eval/qa_out_of_scope.jsonl`). Mỗi câu: tìm đoạn văn và trả lời đúng như web demo (`rag.retriever`, `rag.llm`),
+rồi một LLM **khác hãng** làm giám khảo (`rag.answer_eval.judge`, xoay vòng model khi hết quota).
+
+| Chỉ số | Cách tính |
+|---|---|
+| Tìm được đoạn gốc | Tự động: đoạn gốc có trong các đoạn đưa cho LLM không |
+| Đúng / đúng + một phần | Giám khảo so câu trả lời với đáp án chuẩn |
+| Đúng khi tìm được đoạn gốc | Tách lỗi do tìm kiếm và lỗi do LLM |
+| Bám tài liệu | Giám khảo: mọi thông tin cụ thể đều có trong tài liệu (không bịa) |
+| Có trích nguồn | Tự động: câu trả lời có `[n]` |
+| Từ chối đúng / từ chối sai | Giám khảo: nói "không có thông tin" với câu ngoài phạm vi / trong phạm vi |
+| F1 theo từ | Tự động, so với đáp án chuẩn (tham khảo, vì câu trả lời dài hơn đáp án nhiều) |
+
+Chạy lại thì bỏ qua câu đã chấm với cùng LLM trả lời; đổi `rag.llm` rồi chạy lại để so sánh nhiều LLM.

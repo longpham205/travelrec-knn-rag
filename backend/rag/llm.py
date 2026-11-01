@@ -5,6 +5,7 @@ nên không cần cài hết. Thêm nhà cung cấp mới: viết class có hàm
 """
 
 import re
+import time
 
 from backend.core.registry import Registry
 from backend.rag.providers import OPENAI_COMPATIBLE, openai_client, require_key
@@ -128,3 +129,42 @@ def build_llm(cfg: dict, **overrides):
     if LLMS.get(provider) is OpenAILLM:
         params["provider"] = provider
     return LLMS.build(provider, **params)
+
+
+class QuotaExhausted(RuntimeError):
+    """Mọi model trong danh sách xoay vòng đều đã hết quota."""
+
+
+def is_quota_error(e: Exception) -> bool:
+    return "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e)
+
+
+class RotatingLLM:
+    """Gọi model đầu tiên; model nào báo hết quota (429) thì chuyển sang model kế tiếp trong `models`.
+
+    Dùng cho gói miễn phí tính quota riêng từng model (ví dụ Gemini 20 lượt/ngày/model). Lỗi khác (mạng,
+    quá tải, JSON hỏng) được ném ra để nơi gọi tự quyết định bỏ qua hay dừng.
+    `model` cho biết model đang dùng.
+    """
+
+    def __init__(self, cfg: dict, models: list[str] = (), delay: float = 0, factory=build_llm):
+        self.cfg, self.delay, self.factory = cfg, delay, factory
+        self.models = [cfg["model"]] + [m for m in models if m != cfg["model"]]
+        self.current, self._llm = 0, None
+
+    @property
+    def model(self) -> str | None:
+        return self.models[self.current] if self.current < len(self.models) else None
+
+    def generate(self, prompt: str, system: str = "", json_mode: bool = False) -> str:
+        while self.current < len(self.models):
+            if self._llm is None:
+                self._llm = self.factory(self.cfg, model=self.models[self.current])
+            time.sleep(self.delay)  # tránh vượt giới hạn số lượt mỗi phút
+            try:
+                return self._llm.generate(prompt, system=system, json_mode=json_mode)
+            except Exception as e:
+                if not is_quota_error(e):
+                    raise
+                self.current, self._llm = self.current + 1, None
+        raise QuotaExhausted(f"Mọi model đều hết quota: {', '.join(self.models)}")

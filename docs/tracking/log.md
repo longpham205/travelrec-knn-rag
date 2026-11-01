@@ -2,6 +2,20 @@
 
 Ghi mới nhất lên trên. Mỗi mục: làm gì, kết quả (kèm số nếu có), vấn đề còn lại.
 
+## 02/11/2026 (tối): chấm câu trả lời (giai đoạn 6), notebook kết quả
+
+- Script `07_eval_answers.py`: Groq qwen trả lời đúng như web, Gemini chấm (xoay vòng model; 62/70 câu do
+  gemini-3.5-flash-lite chấm vì các model mạnh hơn hết quota). 25 câu mỗi bộ + 20 câu ngoài phạm vi (bản khởi đầu do
+  Claude viết). Cơ chế xoay vòng tách thành `RotatingLLM` dùng chung với bước 04.
+- Kết quả (Claude độc lập / Gemini): tìm được đoạn gốc 36% / 72%, trả lời đúng 32% / 72%, **đúng khi tìm được đoạn
+  gốc 89% / 100%**. Cả 21 câu sai đều là câu mà phần tìm kiếm bỏ lỡ đoạn gốc → **nút thắt là tìm kiếm, không phải LLM**.
+- Bám tài liệu 97%, có trích nguồn 93%. Từ chối đúng câu ngoài phạm vi 19/20; câu sai là "TP.HCM ra Côn Đảo bằng
+  cách nào?": LLM suy diễn từ đoạn Vũng Tàu nói về tàu cao tốc.
+- "Từ chối" với câu trong phạm vi (56% bộ Claude) gần như đều là khi không tìm được đoạn gốc: LLM nói không có thông
+  tin thay vì bịa, đúng hành vi mong muốn.
+- Lượt chạy đầu dừng ở câu 9 vì giám khảo trả về JSON dạng danh sách; đã sửa để chấp nhận cả `[{...}]`.
+- Notebook `02_results.ipynb` với 5 hình cho báo cáo trong `docs/results/figures/`.
+
 ## 02/11/2026 (chiều): thêm Groq, đổi LLM mặc định
 
 - Nhóm thêm `GROQ_API_KEY`. Groq có 11 model, trong đó 3 model chat: `openai/gpt-oss-120b`, `openai/gpt-oss-20b`,

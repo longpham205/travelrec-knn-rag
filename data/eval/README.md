@@ -8,8 +8,10 @@ Không bao giờ đưa các câu này vào kho tài liệu.
 |---|---|---|---|
 | `qa_generated.jsonl` | Gemini (gemini-3.5-flash, gemini-3-flash-preview, gemini-3.5-flash-lite) | `scripts/04_generate_qa.py`, seed 42, 12 đoạn mỗi thành phố | 84 / 108 đoạn |
 | `qa_claude.jsonl` | Một phiên Claude riêng (Claude Opus 5.5), không được đọc code hay tài liệu của dự án | Đoạn nguồn chọn bằng `tools/make_independent_qa_source.py` (seed 2026, 14 đoạn mỗi thành phố, không trùng `qa_generated`); yêu cầu ở dưới | 102 / 114 đoạn |
+| `qa_out_of_scope.jsonl` | Claude (phiên chính) | 20 câu ngoài phạm vi: nơi khác (Hà Nội, Sa Pa, Hạ Long…), thông tin thời gian thực (thời tiết ngày mai, giá vé hôm nay), câu không liên quan; không có đoạn gốc | 20 |
 
-Cả hai bộ chưa được nhóm duyệt. Báo cáo kết quả tách riêng từng file.
+Các bộ chưa được nhóm duyệt. Báo cáo kết quả tách riêng từng file. Bộ ngoài phạm vi là bản khởi đầu, nhóm nên bổ sung
+câu do người thật viết.
 
 ## Yêu cầu đã giao cho phiên ra đề độc lập (01/11/2026)
 

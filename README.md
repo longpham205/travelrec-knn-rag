@@ -63,6 +63,11 @@ Tìm đoạn văn cho phần tư vấn (Hit@5 trên 102 câu do phiên Claude đ
 BM25 0.38 / 0.49, dense e5-base **0.48 / 0.62**, hybrid + rerank 0.49 / 0.64 nhưng chậm ~45 lần
 ([ADR-0008](docs/adr/0008-retriever-mac-dinh-dense-e5-base.md), [bảng đầy đủ](docs/results/rag_retrieval.md)).
 
+Câu trả lời (Groq qwen trả lời, Gemini chấm; 50 câu trong phạm vi + 20 câu ngoài phạm vi): đúng 52%, **đúng khi
+tìm được đoạn gốc 96%**, bám tài liệu 97%, từ chối đúng câu ngoài phạm vi 95%. Mọi câu sai đều do phần tìm kiếm bỏ lỡ
+đoạn gốc ([docs/results/rag_answers_summary.md](docs/results/rag_answers_summary.md)). Hình cho báo cáo:
+[notebooks/02_results.ipynb](notebooks/02_results.ipynb).
+
 ## Tài liệu
 
 Bắt đầu từ [docs/README.md](docs/README.md): tổng quan, lộ trình, kiến trúc, dữ liệu, các quyết định (ADR),

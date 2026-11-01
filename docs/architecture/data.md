@@ -96,6 +96,7 @@ từ 14 lên 91 đoạn.
 |---|---|---|
 | `qa_generated.jsonl` | `scripts/04` (Gemini) | Câu hỏi sinh từ một đoạn văn |
 | `qa_claude.jsonl` | Một phiên Claude riêng, không biết cách hệ thống được xây | Chi tiết và yêu cầu đã giao: `data/eval/README.md` |
+| `qa_out_of_scope.jsonl` | Claude (phiên chính), bản khởi đầu 20 câu | Câu ngoài phạm vi để đo tỉ lệ từ chối đúng; nhóm nên bổ sung |
 | `qa_verified.jsonl` | Nhóm duyệt từ file trên | Thêm trường `verified_by` |
 | `qa_manual.jsonl` | Thành viên tự viết | Gồm cả câu ngoài phạm vi (`gold_chunk` = null) |
 

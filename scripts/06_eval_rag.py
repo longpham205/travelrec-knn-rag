@@ -81,6 +81,8 @@ for name, exp in experiments.items():
         continue
     log.info("%s: %d đoạn, retriever %s", name, len(chunks), retriever_spec)
     for fname, qs in questions.items():
+        if not qs:  # file chỉ có câu ngoài phạm vi (không có đoạn gốc để chấm tìm kiếm)
+            continue
         rel, start = [], time.perf_counter()
         for q in qs:
             hits = retriever.search(q["question"], max(KS))
