@@ -73,3 +73,13 @@ rồi một LLM **khác hãng** làm giám khảo (`rag.answer_eval.judge`, xoay
 | F1 theo từ | Tự động, so với đáp án chuẩn (tham khảo, vì câu trả lời dài hơn đáp án nhiều) |
 
 Chạy lại thì bỏ qua câu đã chấm với cùng LLM trả lời; đổi `rag.llm` rồi chạy lại để so sánh nhiều LLM.
+
+So sánh nhiều LLM trả lời: liệt kê trong `rag.answer_eval.answer_llms` (mỗi LLM phải khác hãng với giám khảo).
+Câu đã chấm được nhận theo cặp (LLM trả lời, giám khảo); đổi giám khảo thì dùng lại câu trả lời cũ.
+`--answers-only` chỉ sinh câu trả lời (giám khảo `none`), để chấm sau. Gặp lỗi 429 theo phút thì script chờ
+`rate_limit_wait` giây, thử lại tối đa `rate_limit_retries` lần.
+
+**Giám khảo tham chiếu (phiên Claude độc lập):** `python tools/manual_judge.py export` xuất các câu trả lời chưa xuất ra
+`data/processed/judge_batch.jsonl` (ẩn tên model, xáo trộn; khoá ở `judge_key.jsonl`); một phiên Claude riêng chỉ đọc
+file đó và ghi `judge_claude.jsonl`; `python tools/manual_judge.py import` ghép vào `rag_answers.jsonl` với giám khảo
+`claude/phien-doc-lap` và tính lại bảng độ đồng ý giữa các giám khảo.

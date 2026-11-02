@@ -15,7 +15,7 @@ Cập nhật khi nhận hoặc xong việc. Cột "Ai" ghi tên thành viên ph�
 | Nhóm duyệt 186 câu trong `qa_generated.jsonl` và `qa_claude.jsonl` (loại câu kém, ghi tỉ lệ loại) → `qa_verified.jsonl` | 4 |
 | Mỗi người viết ~20 câu hỏi thật + ~30 câu ngoài phạm vi → `qa_manual.jsonl` | 4 |
 | (Tuỳ chọn) Thử thêm embedding qua API (`gemini-embedding-2`, OpenAI), `vietnamese-bi-encoder` (cần tách từ), reranker `bge-reranker-v2-m3` | 5 |
-| (Tuỳ chọn) So sánh LLM trả lời: đổi `rag.llm` (gpt-oss-120b, Gemini…) rồi chạy lại `07_eval_answers.py` | 6 |
+| (Tuỳ chọn) So sánh LLM trả lời: thêm vào `rag.answer_eval.answer_llms` rồi chạy `07_eval_answers.py` (chú ý quota giám khảo) | 6 |
 | Cải thiện tìm kiếm (nút thắt chính theo bước 07): thử reranker cho web, top_k lớn hơn, embedding khác | 5 |
 | Notebook kết quả, slide, báo cáo | 8 |
 

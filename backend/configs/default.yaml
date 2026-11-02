@@ -114,10 +114,23 @@ rag:
   answer_eval:
     per_file: 25           # số câu lấy mẫu từ mỗi bộ câu hỏi trong phạm vi; câu ngoài phạm vi lấy hết
     seed: 7
-    # Giám khảo nên khác hãng với LLM trả lời (rag.llm), để LLM không tự chấm bài của chính nó
-    judge: {provider: gemini, model: gemini-3.5-flash, temperature: 0}
-    judge_rotate_models: [gemini-3-flash-preview, gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-flash-lite-latest]
-    delay: 4
+    # Giám khảo phải khác hãng với mọi LLM trả lời, để LLM không tự chấm bài của chính nó.
+    # 02/11/2026: Groq không có Llama chat nên dùng gpt-oss-120b (OpenAI) chấm; 70 câu qwen cũ do Gemini chấm vẫn giữ
+    # để đo độ đồng ý giữa hai giám khảo. Muốn dùng lại Gemini:
+    #   judge: {provider: gemini, model: gemini-3.5-flash, temperature: 0}
+    #   judge_rotate_models: [gemini-3-flash-preview, gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-flash-lite-latest]
+    judge: {provider: groq, model: openai/gpt-oss-120b, temperature: 0}
+    judge_rotate_models: []
+    # Các LLM trả lời cần so sánh (khác hãng với giám khảo); bỏ trống thì chỉ dùng rag.llm
+    answer_llms:
+      - {provider: groq, model: qwen/qwen3.8-27b, temperature: 0.3}
+      # 02/11/2026: bỏ so sánh với Gemini (quota miễn phí không đủ chấm trong ngày). Muốn thêm lại:
+      # - {provider: gemini, model: gemini-3.5-flash, temperature: 0.3,
+      #    rotate_models: [gemini-3-flash-preview, gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-flash-lite-latest]}
+    delay: 3               # giây nghỉ giữa hai lần gọi, tránh vượt giới hạn số lượt mỗi phút
+    # Lỗi 429 do giới hạn theo phút (Groq): chờ rồi thử lại trước khi coi là hết quota và đổi model
+    rate_limit_retries: 4
+    rate_limit_wait: 20
 
   # ---- Thí nghiệm cho scripts/06_eval_rag.py: mỗi mục một cấu hình, bỏ trống thì dùng mặc định ở trên --
   # Thí nghiệm cần thư viện chưa cài (sentence-transformers) hoặc key chưa có sẽ được bỏ qua kèm cảnh báo.

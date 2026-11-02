@@ -7,44 +7,25 @@ Với mỗi câu hỏi (lấy mẫu từ data/eval/qa_*.jsonl, kèm mọi câu n
 3. Giám khảo (rag.answer_eval.judge, nên khác hãng với rag.llm) chấm: đúng / một phần / sai so với đáp án,
    có bám tài liệu (không bịa) không, có từ chối không.
 
-Kết quả từng câu: docs/results/rag_answers.jsonl (chạy lại thì bỏ qua câu đã chấm với cùng LLM).
-Bảng tổng hợp: docs/results/rag_answers_summary.md.
+Kết quả từng câu: docs/results/rag_answers.jsonl. Chạy lại thì bỏ qua câu đã chấm với cùng cặp (LLM trả lời,
+giám khảo); đổi giám khảo thì dùng lại câu trả lời đã có của LLM đó (không sinh lại), để so các giám khảo
+công bằng.
+Bảng tổng hợp và độ đồng ý giữa các giám khảo: docs/results/rag_answers_summary.md.
 """
 
 import json
 import random
 import re
-
-import pandas as pd
+import sys
 
 from backend.core.config import load_config
 from backend.core.io import append_jsonl, read_jsonl
 from backend.core.logging import get_logger
+from backend.evaluation.answer_judging import JUDGE_PROMPT, format_docs, write_summary
 from backend.evaluation.rag_metrics import is_relevant, token_f1
-from backend.rag.llm import QuotaExhausted, RotatingLLM, build_llm
+from backend.rag.llm import QuotaExhausted, RotatingLLM
 from backend.rag.prompts import SYSTEM_PROMPT, build_prompt
 from backend.rag.retrievers import RetrieverContext, build_retriever
-
-JUDGE_PROMPT = """Bạn là giám khảo chấm câu trả lời của một trợ lý du lịch.
-Trợ lý chỉ được dùng các TÀI LIỆU bên dưới.
-
-CÂU HỎI: {question}
-ĐÁP ÁN CHUẨN: {gold}
-
-TÀI LIỆU ĐƯA CHO TRỢ LÝ:
-{docs}
-
-CÂU TRẢ LỜI CỦA TRỢ LÝ:
-{answer}
-
-Chấm theo 3 tiêu chí:
-- "dung": câu trả lời có chứa ý chính của ĐÁP ÁN CHUẨN không: "co", "mot_phan" hoặc "khong".
-  Nếu ĐÁP ÁN CHUẨN là "(không có)" thì câu hỏi nằm ngoài phạm vi; ghi "khong_ap_dung".
-- "bam_tai_lieu": mọi thông tin cụ thể trong câu trả lời đều có trong TÀI LIỆU (true/false).
-  Câu trả lời chỉ nói "không có thông tin" thì tính là true.
-- "tu_choi": trợ lý có nói rằng tài liệu không có thông tin để trả lời không (true/false).
-Trả về JSON:
-{{"dung": "...", "bam_tai_lieu": true/false, "tu_choi": true/false, "ly_do": "một câu ngắn"}}"""
 
 cfg = load_config()
 rag, ev = cfg["rag"], cfg["rag"]["answer_eval"]
@@ -62,74 +43,88 @@ for f in sorted(cfg["paths"]["eval"].glob("qa_*.jsonl")):
         picked = rng.sample(rows, min(ev["per_file"], len(rows)))
     questions += [{**q, "file": f.name} for q in picked]
 
-answer_llm = build_llm(rag["llm"])
-llm_name = f"{rag['llm']['provider']}/{rag['llm']['model']}"
-judge = RotatingLLM(ev["judge"], ev.get("judge_rotate_models", []), delay=ev.get("delay", 0))
-previous = read_jsonl(out) if out.exists() else []
-done = {(r["file"], r["question"]) for r in previous if r["llm"] == llm_name}
+judge = RotatingLLM(ev["judge"], ev.get("judge_rotate_models", []), delay=ev.get("delay", 0),
+                         retries=ev.get("rate_limit_retries", 0), wait=ev.get("rate_limit_wait", 0))
+# Tên theo cấu hình (model đầu danh sách), không theo model thực tế sau khi xoay vòng
+judge_name = f"{ev['judge']['provider']}/{ev['judge']['model']}"
+# --answers-only: chỉ sinh và lưu câu trả lời (judge_cfg = "none"), chấm sau bằng giám khảo khác
+# hoặc phiên Claude
+# (tools/manual_judge.py). Dùng khi giám khảo đã hết quota trong ngày.
+ANSWERS_ONLY = "--answers-only" in sys.argv
+if ANSWERS_ONLY:
+    judge_name = "none"
 chunks = read_jsonl(cfg["paths"]["processed"] / "chunks.jsonl")
 retriever = build_retriever(rag["retriever"], chunks, RetrieverContext(
     embedding=rag["embedding"], llm=rag["llm"], cache_dir=cfg["paths"]["processed"]))
-log.info("Chấm %d câu (%d đã chấm sẽ bỏ qua); trả lời: %s; giám khảo: %s",
-         len(questions), sum((q["file"], q["question"]) in done for q in questions), llm_name, judge.models)
+# Các LLM trả lời cần so sánh (mặc định: rag.llm của web). Mỗi mục là một cấu hình LLM, có thể kèm
+# rotate_models.
+answer_cfgs = ev.get("answer_llms") or [rag["llm"]]
 
-for i, q in enumerate(questions, start=1):
-    if (q["file"], q["question"]) in done:
-        continue
-    docs = [chunks[h.index] for h in retriever.search(q["question"], rag["top_k"])]
-    try:
-        answer = answer_llm.generate(build_prompt(q["question"], docs), system=SYSTEM_PROMPT)
-    except Exception as e:  # lỗi mạng / quota của LLM trả lời: bỏ qua câu này, lần chạy sau làm lại
-        log.warning("[%d] lỗi khi trả lời: %s", i, str(e)[:200])
-        continue
-    in_scope = bool(q.get("gold_text"))
-    gold = q.get("answer") or "(không có)"
-    listing = "\n\n".join(f"[{n}] {d['title']} — {d['section']}\n{d['text']}" for n, d in enumerate(docs, 1))
-    prompt = JUDGE_PROMPT.format(question=q["question"], gold=gold, docs=listing, answer=answer)
-    try:
-        verdict = json.loads(judge.generate(prompt, json_mode=True))
-        if isinstance(verdict, list) and verdict:  # có model trả về [{...}] thay vì {...}
-            verdict = verdict[0]
-        if not isinstance(verdict, dict):
-            raise ValueError(f"giám khảo trả về không đúng dạng: {verdict!r}"[:200])
-    except QuotaExhausted:
-        log.warning("Giám khảo hết quota mọi model; dừng ở câu %d/%d", i, len(questions))
-        break
-    except Exception as e:
-        log.warning("[%d] lỗi khi chấm: %s", i, str(e)[:200])
-        continue
-    append_jsonl(out, {
-        "file": q["file"], "city": q.get("city"), "question": q["question"],
-        "gold_answer": q.get("answer"),
-        "in_scope": in_scope, "llm": llm_name, "judge": judge.model, "answer": answer,
-        "retrieved_gold": in_scope and any(is_relevant(d, q["gold_page"], q["gold_text"]) for d in docs),
-        "cites": bool(re.search(r"\[\d+\]", answer)),
-        "f1": round(token_f1(answer, q["answer"]), 4) if in_scope else None,
-        **{k: verdict.get(k) for k in ("dung", "bam_tai_lieu", "tu_choi", "ly_do")},
-    })
-    log.info("[%d/%d] %s → %s", i, len(questions), q["question"][:60], verdict.get("dung"))
+for llm_cfg in answer_cfgs:
+    llm_cfg = dict(llm_cfg)
+    answer_llm = RotatingLLM(llm_cfg, llm_cfg.pop("rotate_models", []), delay=ev.get("delay", 0),
+                         retries=ev.get("rate_limit_retries", 0), wait=ev.get("rate_limit_wait", 0))
+    llm_name = f"{llm_cfg['provider']}/{llm_cfg['model']}"
+    if llm_cfg["provider"] == ev["judge"]["provider"] and llm_cfg["model"] == ev["judge"]["model"]:
+        raise SystemExit(f"Giám khảo trùng LLM trả lời ({llm_name}); hãy chọn giám khảo khác hãng")
+    previous = read_jsonl(out) if out.exists() else []
+    done = {(r["file"], r["question"]) for r in previous
+            if r["llm"] == llm_name and (ANSWERS_ONLY or r["judge_cfg"] == judge_name)}
+    old = {(r["file"], r["question"]): r for r in previous if r["llm"] == llm_name}
+    log.info("Trả lời: %s; giám khảo: %s; %d câu (%d đã chấm sẽ bỏ qua, %d có sẵn câu trả lời)",
+             answer_llm.models, judge.models, len(questions),
+             sum((q["file"], q["question"]) in done for q in questions),
+             sum((q["file"], q["question"]) in old for q in questions))
 
-# Tổng hợp theo LLM trả lời và bộ câu hỏi
-df = pd.DataFrame(read_jsonl(out))
-rows = []
-for (llm, file), g in df.groupby(["llm", "file"]):
-    ins = g[g["in_scope"]]
-    rows.append({
-        "LLM trả lời": llm, "bộ câu hỏi": file, "n": len(g),
-        "tìm được đoạn gốc": round(ins["retrieved_gold"].mean(), 3) if len(ins) else None,
-        "đúng": round((ins["dung"] == "co").mean(), 3) if len(ins) else None,
-        "đúng + một phần": round(ins["dung"].isin(["co", "mot_phan"]).mean(), 3) if len(ins) else None,
-        "đúng khi tìm được đoạn gốc": round((ins[ins["retrieved_gold"]]["dung"] == "co").mean(), 3)
-        if ins["retrieved_gold"].any() else None,
-        "bám tài liệu": round(g["bam_tai_lieu"].mean(), 3),
-        "có trích nguồn": round(g["cites"].mean(), 3),
-        "từ chối sai (trong phạm vi)": round(ins["tu_choi"].mean(), 3) if len(ins) else None,
-        "từ chối đúng (ngoài phạm vi)": round(g[~g["in_scope"]]["tu_choi"].mean(), 3)
-        if (~g["in_scope"]).any() else None,
-        "F1 theo từ": round(ins["f1"].mean(), 3) if len(ins) else None,
-    })
-summary = pd.DataFrame(rows)
-lines = ["| " + " | ".join(summary.columns) + " |", "|" + "---|" * len(summary.columns)]
-lines += ["| " + " | ".join(str(v) for v in r) + " |" for r in summary.itertuples(index=False)]
-(cfg["paths"]["results"] / "rag_answers_summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    for i, q in enumerate(questions, start=1):
+        qkey = (q["file"], q["question"])
+        if qkey in done:
+            continue
+        docs = [chunks[h.index] for h in retriever.search(q["question"], rag["top_k"])]
+        if qkey in old:  # dùng lại câu trả lời đã có, để các giám khảo chấm cùng một câu trả lời
+            answer, answer_model = old[qkey]["answer"], old[qkey].get("answer_model", llm_cfg["model"])
+        else:
+            try:
+                answer = answer_llm.generate(build_prompt(q["question"], docs), system=SYSTEM_PROMPT)
+                answer_model = answer_llm.model
+            except QuotaExhausted:
+                log.warning("LLM trả lời hết quota mọi model; dừng ở câu %d/%d", i, len(questions))
+                break
+            except Exception as e:  # lỗi mạng / quá tải: bỏ qua câu này, lần chạy sau làm lại
+                log.warning("[%d] lỗi khi trả lời: %s", i, str(e)[:200])
+                continue
+        in_scope = bool(q.get("gold_text"))
+        gold = q.get("answer") or "(không có)"
+        verdict = {}
+        if not ANSWERS_ONLY:
+            prompt = JUDGE_PROMPT.format(question=q["question"], gold=gold, docs=format_docs(docs),
+                                         answer=answer)
+            try:
+                verdict = json.loads(judge.generate(prompt, json_mode=True))
+                if isinstance(verdict, list) and verdict:  # có model trả về [{...}] thay vì {...}
+                    verdict = verdict[0]
+                if not isinstance(verdict, dict):
+                    raise ValueError(f"giám khảo trả về không đúng dạng: {verdict!r}"[:200])
+            except QuotaExhausted:
+                log.warning("Giám khảo hết quota mọi model; dừng ở câu %d/%d", i, len(questions))
+                break
+            except Exception as e:
+                log.warning("[%d] lỗi khi chấm: %s", i, str(e)[:200])
+                continue
+        append_jsonl(out, {
+            "file": q["file"], "city": q.get("city"), "question": q["question"],
+            "gold_answer": q.get("answer"), "in_scope": in_scope,
+            "llm": llm_name, "answer_model": answer_model, "judge_cfg": judge_name,
+            "judge": None if ANSWERS_ONLY else judge.model,
+            "answer": answer,
+            "retrieved_gold": in_scope and any(is_relevant(d, q["gold_page"], q["gold_text"]) for d in docs),
+            "cites": bool(re.search(r"\[\d+\]", answer)),
+            "f1": round(token_f1(answer, q["answer"]), 4) if in_scope else None,
+            **{k: verdict.get(k) for k in ("dung", "bam_tai_lieu", "tu_choi", "ly_do")},
+        })
+        log.info("[%d/%d] %s → %s", i, len(questions), q["question"][:60], verdict.get("dung"))
+
+summary, agree = write_summary(out, cfg["paths"]["results"] / "rag_answers_summary.md")
 log.info("Tổng hợp:\n%s", summary.to_string(index=False))
+if not agree.empty:
+    log.info("Độ đồng ý giữa các giám khảo:\n%s", agree.to_string(index=False))

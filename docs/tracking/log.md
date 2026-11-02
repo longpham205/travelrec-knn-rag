@@ -2,6 +2,21 @@
 
 Ghi mới nhất lên trên. Mỗi mục: làm gì, kết quả (kèm số nếu có), vấn đề còn lại.
 
+## 02/11/2026 (khuya): ba giám khảo cho câu trả lời của qwen
+
+- Yêu cầu đổi giám khảo sang Llama trên Groq: tài khoản Groq không có Llama chat (chỉ có llama-prompt-guard, là bộ lọc).
+  Nhóm chọn `openai/gpt-oss-120b` (Groq) làm giám khảo, và thêm **một phiên Claude riêng chấm độc lập** làm giám khảo
+  tham chiếu (`tools/manual_judge.py`: xuất bài chấm ẩn tên model, xáo trộn; nhập kết quả).
+- 70 câu trả lời của qwen được cả ba giám khảo chấm trên cùng câu trả lời. Độ đồng ý về "đúng":
+  **Claude–Gemini 97%**, Claude–gpt-oss 91%, Gemini–gpt-oss 94%; về "từ chối" 100% ở mọi cặp. gpt-oss khắt khe hơn
+  (đúng khi tìm được đoạn gốc 85% so với 100% của Claude). Kết luận: Gemini (kể cả bản lite) là giám khảo miễn phí
+  đáng tin; kết quả giai đoạn 6 không phụ thuộc nhiều vào giám khảo.
+- Theo Claude: đúng 54%, **đúng khi tìm được đoạn gốc 100%**, bám tài liệu 96%, từ chối đúng câu ngoài phạm vi 95%.
+- Groq miễn phí giới hạn 200.000 token/ngày cho gpt-oss-120b (~65 bài chấm). Script giờ chờ và thử lại khi gặp
+  429 theo phút, và có `--answers-only` để sinh câu trả lời trước, chấm sau.
+- So sánh thêm Gemini làm LLM trả lời: bỏ (nhóm quyết định), vì quota miễn phí không đủ trong ngày.
+  64 dòng làm dở chuyển sang `data/processed/rag_answers_gemini_dangdo.jsonl`.
+
 ## 02/11/2026 (tối): chấm câu trả lời (giai đoạn 6), notebook kết quả
 
 - Script `07_eval_answers.py`: Groq qwen trả lời đúng như web, Gemini chấm (xoay vòng model; 62/70 câu do

@@ -147,3 +147,24 @@ def test_rotating_llm_switches_on_quota_only():
     assert llm.model == "b"
     with pytest.raises(QuotaExhausted):
         RotatingLLM({"model": "a"}, factory=lambda cfg, model: Fake(model)).generate("x")
+
+
+def test_rotating_llm_retries_rate_limit_before_switching():
+    from backend.rag.llm import RotatingLLM
+
+    attempts = {"a": 0}
+
+    class Flaky:
+        def __init__(self, model):
+            self.model = model
+
+        def generate(self, prompt, system="", json_mode=False):
+            attempts[self.model] = attempts.get(self.model, 0) + 1
+            if self.model == "a" and attempts["a"] < 3:  # 2 lần 429 theo phút, lần 3 thành công
+                raise RuntimeError("Error code: 429 rate_limit_exceeded")
+            return self.model
+
+    waits = []
+    llm = RotatingLLM({"model": "a"}, ["b"], retries=3, wait=7, factory=lambda cfg, model: Flaky(model),
+                      sleep=waits.append)
+    assert llm.generate("x") == "a" and attempts["a"] == 3 and waits == [0, 7, 7]

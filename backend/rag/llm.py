@@ -140,15 +140,18 @@ def is_quota_error(e: Exception) -> bool:
 
 
 class RotatingLLM:
-    """Gọi model đầu tiên; model nào báo hết quota (429) thì chuyển sang model kế tiếp trong `models`.
+    """Gọi model đầu tiên; gặp lỗi 429 thì chờ `wait` giây và thử lại tối đa `retries` lần (giới hạn theo
+    phút, ví dụ Groq), vẫn 429 thì coi như hết quota và chuyển sang model kế tiếp trong `models` (giới hạn
+    theo ngày, ví dụ Gemini 20 lượt/ngày/model).
 
-    Dùng cho gói miễn phí tính quota riêng từng model (ví dụ Gemini 20 lượt/ngày/model). Lỗi khác (mạng,
-    quá tải, JSON hỏng) được ném ra để nơi gọi tự quyết định bỏ qua hay dừng.
+    Lỗi khác (mạng, quá tải, JSON hỏng) được ném ra để nơi gọi tự quyết định bỏ qua hay dừng.
     `model` cho biết model đang dùng.
     """
 
-    def __init__(self, cfg: dict, models: list[str] = (), delay: float = 0, factory=build_llm):
-        self.cfg, self.delay, self.factory = cfg, delay, factory
+    def __init__(self, cfg: dict, models: list[str] = (), delay: float = 0, retries: int = 0, wait: float = 0,
+                 factory=build_llm, sleep=time.sleep):
+        self.cfg, self.delay, self.retries, self.wait = cfg, delay, retries, wait
+        self.factory, self.sleep = factory, sleep
         self.models = [cfg["model"]] + [m for m in models if m != cfg["model"]]
         self.current, self._llm = 0, None
 
@@ -160,11 +163,12 @@ class RotatingLLM:
         while self.current < len(self.models):
             if self._llm is None:
                 self._llm = self.factory(self.cfg, model=self.models[self.current])
-            time.sleep(self.delay)  # tránh vượt giới hạn số lượt mỗi phút
-            try:
-                return self._llm.generate(prompt, system=system, json_mode=json_mode)
-            except Exception as e:
-                if not is_quota_error(e):
-                    raise
-                self.current, self._llm = self.current + 1, None
+            for attempt in range(self.retries + 1):
+                self.sleep(self.delay if attempt == 0 else self.wait)
+                try:
+                    return self._llm.generate(prompt, system=system, json_mode=json_mode)
+                except Exception as e:
+                    if not is_quota_error(e):
+                        raise
+            self.current, self._llm = self.current + 1, None
         raise QuotaExhausted(f"Mọi model đều hết quota: {', '.join(self.models)}")
