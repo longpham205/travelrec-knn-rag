@@ -5,7 +5,7 @@
 - **Gợi ý khách sạn bằng KNN** (UserKNN, ItemKNN) trên dữ liệu thật [ViHoRec](https://github.com/MinhNguyenDS/ViHoRec):
   lượt đánh giá từ Booking.com, Traveloka, Ivivu cho 560 khách sạn ở 9 thành phố.
 - **Tư vấn du lịch bằng RAG** trên Wikivoyage và Wikipedia của đúng 9 thành phố đó. Mặc định: tìm đoạn văn bằng
-  dense e5-base, trả lời bằng Groq (qwen). LLM (Gemini, OpenAI, Claude, Groq, Ollama…), embedding, cách tìm kiếm và
+  dense e5-base (lọc theo thành phố, 10 đoạn), trả lời bằng Groq (qwen). LLM (Gemini, OpenAI, Claude, Groq, Ollama…), embedding, cách tìm kiếm và
   cách chia đoạn đều chọn được trong `backend/configs/default.yaml`.
   Tìm tài liệu theo vector cũng là KNN trong không gian embedding.
 - **Kết nối:** câu hỏi nhắc thành phố nào thì gợi ý khách sạn ở thành phố đó.
@@ -64,7 +64,8 @@ BM25 0.38 / 0.49, dense e5-base **0.48 / 0.62**, hybrid + rerank 0.49 / 0.64 nh�
 ([ADR-0008](docs/adr/0008-retriever-mac-dinh-dense-e5-base.md), [bảng đầy đủ](docs/results/rag_retrieval.md)).
 
 Câu trả lời (Groq qwen trả lời; 50 câu trong phạm vi + 20 câu ngoài phạm vi; giám khảo tham chiếu là một phiên Claude
-độc lập, Gemini và gpt-oss-120b đồng ý với Claude 97% và 91%): đúng 54%, **đúng khi tìm được đoạn gốc 100%**, bám
+độc lập, Gemini và gpt-oss-120b đồng ý với Claude 97% và 91%): đúng 54% (dense, top 5) → **62% sau khi lọc theo
+thành phố và lấy top 10** ([ADR-0009](docs/adr/0009-loc-thanh-pho-va-top10.md)), **đúng khi tìm được đoạn gốc 100%**, bám
 tài liệu 96%, từ chối đúng câu ngoài phạm vi 95%. Mọi câu sai đều do phần tìm kiếm bỏ lỡ đoạn gốc ([docs/results/rag_answers_summary.md](docs/results/rag_answers_summary.md)). Hình cho báo cáo:
 [notebooks/02_results.ipynb](notebooks/02_results.ipynb).
 

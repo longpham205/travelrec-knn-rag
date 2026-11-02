@@ -47,7 +47,8 @@ def export() -> None:
         return
     chunks = read_jsonl(cfg["paths"]["processed"] / "chunks.jsonl")
     retriever = build_retriever(rag["retriever"], chunks, RetrieverContext(
-        embedding=rag["embedding"], llm=rag["llm"], cache_dir=cfg["paths"]["processed"]))
+        embedding=rag["embedding"], llm=rag["llm"], cache_dir=cfg["paths"]["processed"],
+        cities={c: i["aliases"] for c, i in cfg["cities"].items()}))
     random.Random(2026 + len(old_keys)).shuffle(items)  # xáo trộn để không thấy câu trả lời theo từng model
     batch, keys = [], list(old_keys)
     for n, ((llm, file, question), r) in enumerate(items, start=len(old_keys) + 1):

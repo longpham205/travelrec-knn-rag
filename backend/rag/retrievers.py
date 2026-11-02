@@ -7,6 +7,7 @@ Các loại (khai báo trong config bằng `type`, lồng nhau được):
     {type: dense, embedding: {...}}                  KNN trên embedding (bỏ embedding: dùng rag.embedding)
     {type: hybrid, fusion: rrf | weighted, components: [...], weights: [...]}
     {type: rerank, base: {...}, reranker: {...}, depth: 20}
+    {type: city_filter, base: {...}}              chỉ giữ đoạn của thành phố được nhắc trong câu hỏi
 
 Thêm loại mới: viết hàm build(spec, chunks, ctx) và đăng ký bằng @RETRIEVERS.register("tên").
 """
@@ -39,6 +40,7 @@ class RetrieverContext:
     embedding: dict | None = None  # rag.embedding, dùng khi spec dense không tự khai báo
     llm: dict | None = None  # rag.llm, dùng cho reranker kiểu llm
     cache_dir: Path | None = None
+    cities: dict[str, list[str]] | None = None  # thành phố → tên gọi khác, dùng cho city_filter
     _embedders: dict = field(default_factory=dict)
 
     def embedder(self, cfg: dict):
@@ -163,6 +165,25 @@ class RerankRetriever:
         return [Hit(h.index, float(s)) for h, s in ranked]
 
 
+class CityFilterRetriever:
+    """Nhận ra thành phố trong câu hỏi rồi chỉ giữ các đoạn của thành phố đó trong kết quả của retriever gốc.
+
+    Cùng ý tưởng với kịch bản "theo thành phố" của phần gợi ý khách sạn: biết điểm đến thì loại hẳn tài liệu
+    của nơi khác. Câu hỏi không nhắc thành phố nào thì giữ nguyên kết quả của retriever gốc.
+    """
+
+    def __init__(self, base, chunks: list[dict], aliases: dict[str, list[str]], depth: int | None = None):
+        self.base, self.chunks, self.aliases = base, chunks, aliases
+        self.depth = depth or len(chunks)  # mặc định lấy cả kho rồi lọc, để luôn đủ k đoạn của thành phố
+
+    def search(self, query: str, k: int) -> list[Hit]:
+        city = detect_city(query, self.aliases)
+        if city is None:
+            return self.base.search(query, k)
+        hits = self.base.search(query, max(k, self.depth))
+        return [h for h in hits if self.chunks[h.index]["city"] == city][:k]
+
+
 # ---- Dựng retriever từ config -------------------------------------------------------------------
 
 def _params(spec: dict) -> dict:
@@ -198,6 +219,14 @@ def _hybrid(spec, chunks, ctx):
 def _rerank(spec, chunks, ctx):
     base = build_retriever(spec["base"], chunks, ctx)
     return RerankRetriever(base, build_reranker(spec["reranker"], ctx.llm), chunks, spec.get("depth", 20))
+
+
+@RETRIEVERS.register("city_filter")
+def _city_filter(spec, chunks, ctx):
+    if not ctx.cities:
+        raise ValueError("Retriever city_filter cần danh sách thành phố (RetrieverContext.cities)")
+    base = build_retriever(spec["base"], chunks, ctx)
+    return CityFilterRetriever(base, chunks, ctx.cities, spec.get("depth"))
 
 
 def build_retriever(spec: dict | str, chunks: list[dict], ctx: RetrieverContext | None = None):

@@ -36,7 +36,8 @@ def build_advisor(cfg: dict) -> TravelAdvisor | None:
     try:
         llm = build_llm(rag["llm"])
         ctx = RetrieverContext(embedding=rag["embedding"], llm=rag["llm"],
-                               cache_dir=cfg["paths"]["processed"])
+                               cache_dir=cfg["paths"]["processed"],
+                               cities={c: i["aliases"] for c, i in cfg["cities"].items()})
         retriever = build_retriever(rag["retriever"], chunks, ctx)
     except (ImportError, RuntimeError) as e:
         log.warning("Tắt phần tư vấn: %s", e)

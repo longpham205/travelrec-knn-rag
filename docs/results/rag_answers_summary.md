@@ -9,6 +9,8 @@
 | groq/qwen/qwen3.8-27b | groq/openai/gpt-oss-120b | qa_claude.jsonl | 25 | 0.36 | 0.24 | 0.32 | 0.667 | 1.0 | 0.96 | 0.56 | nan | 0.189 |
 | groq/qwen/qwen3.8-27b | groq/openai/gpt-oss-120b | qa_generated.jsonl | 25 | 0.72 | 0.68 | 0.76 | 0.944 | 1.0 | 1.0 | 0.2 | nan | 0.33 |
 | groq/qwen/qwen3.8-27b | groq/openai/gpt-oss-120b | qa_out_of_scope.jsonl | 20 | nan | nan | nan | nan | 1.0 | 0.8 | nan | 0.95 | nan |
+| groq/qwen/qwen3.8-27b @city_k10 | claude/phien-doc-lap | qa_claude.jsonl | 25 | 0.48 | 0.48 | 0.6 | 1.0 | 0.96 | 1.0 | 0.4 | nan | 0.199 |
+| groq/qwen/qwen3.8-27b @city_k10 | claude/phien-doc-lap | qa_generated.jsonl | 25 | 0.76 | 0.76 | 0.8 | 1.0 | 0.92 | 1.0 | 0.16 | nan | 0.316 |
 
 Độ đồng ý giữa các giám khảo (cùng câu trả lời):
 

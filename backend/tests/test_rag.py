@@ -197,3 +197,13 @@ def test_build_prompt_numbers_sources():
     docs = [{"title": "A", "section": "Ăn", "text": "x"}, {"title": "B", "section": "", "text": "y"}]
     p = build_prompt("Ăn gì?", docs)
     assert "[1] A — Ăn" in p and "[2] B" in p and p.endswith("CÂU HỎI: Ăn gì?")
+
+
+def test_city_filter_keeps_only_detected_city():
+    from backend.rag.retrievers import CityFilterRetriever
+
+    chunks = [{"city": "Huế"}, {"city": "Đà Lạt"}, {"city": "Huế"}, {"city": "Đà Lạt"}]
+    base = Fixed([1, 0, 3, 2])
+    r = CityFilterRetriever(base, chunks, {"Huế": ["huế"], "Đà Lạt": ["đà lạt"]})
+    assert [h.index for h in r.search("Ăn gì ở Huế?", 2)] == [0, 2]
+    assert [h.index for h in r.search("Ăn gì ngon?", 2)] == [1, 0]  # không nhắc thành phố: giữ nguyên

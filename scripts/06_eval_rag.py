@@ -46,7 +46,8 @@ questions = {
     f.name: [q for q in read_jsonl(f) if q.get("question") and q.get("gold_text")] for f in files
 }
 pages = load_pages(cfg["paths"]["wiki"], cfg["cities"])
-ctx = RetrieverContext(embedding=rag["embedding"], llm=rag["llm"], cache_dir=cfg["paths"]["processed"])
+ctx = RetrieverContext(embedding=rag["embedding"], llm=rag["llm"], cache_dir=cfg["paths"]["processed"],
+                       cities={c: i["aliases"] for c, i in cfg["cities"].items()})
 chunk_cache: dict[str, list[dict]] = {}
 
 out_csv = cfg["paths"]["results"] / "rag_retrieval.csv"

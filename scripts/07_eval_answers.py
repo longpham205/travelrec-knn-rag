@@ -55,7 +55,8 @@ if ANSWERS_ONLY:
     judge_name = "none"
 chunks = read_jsonl(cfg["paths"]["processed"] / "chunks.jsonl")
 retriever = build_retriever(rag["retriever"], chunks, RetrieverContext(
-    embedding=rag["embedding"], llm=rag["llm"], cache_dir=cfg["paths"]["processed"]))
+    embedding=rag["embedding"], llm=rag["llm"], cache_dir=cfg["paths"]["processed"],
+    cities={c: i["aliases"] for c, i in cfg["cities"].items()}))
 # Các LLM trả lời cần so sánh (mặc định: rag.llm của web). Mỗi mục là một cấu hình LLM, có thể kèm
 # rotate_models.
 answer_cfgs = ev.get("answer_llms") or [rag["llm"]]
@@ -65,6 +66,9 @@ for llm_cfg in answer_cfgs:
     answer_llm = RotatingLLM(llm_cfg, llm_cfg.pop("rotate_models", []), delay=ev.get("delay", 0),
                          retries=ev.get("rate_limit_retries", 0), wait=ev.get("rate_limit_wait", 0))
     llm_name = f"{llm_cfg['provider']}/{llm_cfg['model']}"
+    # Đổi cấu hình tìm kiếm thì đặt `variant` để không dùng lại câu trả lời của cấu hình cũ
+    if ev.get("variant"):
+        llm_name += f" @{ev['variant']}"
     if llm_cfg["provider"] == ev["judge"]["provider"] and llm_cfg["model"] == ev["judge"]["model"]:
         raise SystemExit(f"Giám khảo trùng LLM trả lời ({llm_name}); hãy chọn giám khảo khác hãng")
     previous = read_jsonl(out) if out.exists() else []
@@ -115,6 +119,7 @@ for llm_cfg in answer_cfgs:
             "file": q["file"], "city": q.get("city"), "question": q["question"],
             "gold_answer": q.get("answer"), "in_scope": in_scope,
             "llm": llm_name, "answer_model": answer_model, "judge_cfg": judge_name,
+            "retriever": rag["retriever"], "top_k": rag["top_k"],
             "judge": None if ANSWERS_ONLY else judge.model,
             "answer": answer,
             "retrieved_gold": in_scope and any(is_relevant(d, q["gold_page"], q["gold_text"]) for d in docs),

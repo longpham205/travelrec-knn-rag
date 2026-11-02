@@ -20,3 +20,13 @@
 | bm25 | qa_generated.jsonl | 84 | 1267 | 0.2976 | 0.4524 | 0.4881 | 0.5 | 0.3761 | 9.7 |
 | tfidf | qa_claude.jsonl | 102 | 1267 | 0.2745 | 0.3627 | 0.3922 | 0.4314 | 0.3297 | 1.4 |
 | tfidf | qa_generated.jsonl | 84 | 1267 | 0.25 | 0.4405 | 0.4762 | 0.5119 | 0.3482 | 1.4 |
+| dense_e5_base_city | qa_claude.jsonl | 102 | 1267 | 0.3039 | 0.4216 | 0.5098 | 0.6078 | 0.3904 | 24.8 |
+| dense_e5_base_city | qa_generated.jsonl | 84 | 1267 | 0.4167 | 0.5833 | 0.619 | 0.7262 | 0.519 | 27.4 |
+| dense_e5_base_sentence | qa_claude.jsonl | 102 | 1981 | 0.3333 | 0.4608 | 0.5 | 0.5882 | 0.4144 | 23.2 |
+| dense_e5_base_sentence | qa_generated.jsonl | 84 | 1981 | 0.4524 | 0.631 | 0.6667 | 0.7381 | 0.5485 | 25.2 |
+| dense_e5_base_section150 | qa_claude.jsonl | 102 | 1890 | 0.3039 | 0.4804 | 0.5 | 0.5882 | 0.4028 | 24.1 |
+| dense_e5_base_section150 | qa_generated.jsonl | 84 | 1890 | 0.4286 | 0.6071 | 0.6548 | 0.7143 | 0.5235 | 24.8 |
+| dense_e5_base_sentence_city | qa_claude.jsonl | 102 | 1981 | 0.3333 | 0.4706 | 0.5098 | 0.598 | 0.4181 | 23.8 |
+| dense_e5_base_sentence_city | qa_generated.jsonl | 84 | 1981 | 0.4524 | 0.631 | 0.6667 | 0.75 | 0.5499 | 26.7 |
+| hybrid_weighted_city | qa_claude.jsonl | 102 | 1267 | 0.2941 | 0.4216 | 0.4608 | 0.5588 | 0.3759 | 31.7 |
+| hybrid_weighted_city | qa_generated.jsonl | 84 | 1267 | 0.4048 | 0.5595 | 0.6071 | 0.7024 | 0.5008 | 37.2 |

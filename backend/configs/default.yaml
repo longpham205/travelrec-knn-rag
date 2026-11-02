@@ -78,12 +78,13 @@ rag:
     #   {provider: ollama, model: bge-m3}
 
   # ---- Retriever dùng cho web demo: bm25 | tfidf | dense | hybrid | rerank (lồng nhau được) -----------
-  retriever: {type: dense}     # chọn theo thí nghiệm 02/11/2026, xem ADR-0008
+  # Thí nghiệm 02/11/2026 (ADR-0008, ADR-0009): dense e5-base, lọc theo thành phố trong câu hỏi, lấy 10 đoạn
+  retriever: {type: city_filter, base: {type: dense}}
   # Ví dụ:
   #   {type: hybrid, fusion: rrf, components: [{type: bm25}, {type: dense}]}
   #   {type: rerank, base: {type: bm25}, depth: 20,
   #    reranker: {provider: cross_encoder, model: BAAI/bge-reranker-v2-m3}}
-  top_k: 5
+  top_k: 10                    # Hit@10 cao hơn Hit@5 khoảng 0.1; LLM nhận nhiều đoạn đúng hơn
 
   # ---- LLM: gemini | openai | anthropic | groq | openrouter | deepseek | ollama | openai_compatible ----
   llm:
@@ -113,6 +114,8 @@ rag:
   # ---- Chấm câu trả lời (scripts/07_eval_answers.py) ------------------------------------------------
   answer_eval:
     per_file: 25           # số câu lấy mẫu từ mỗi bộ câu hỏi trong phạm vi; câu ngoài phạm vi lấy hết
+    # Nhãn phân biệt cấu hình tìm kiếm; câu trả lời cũ (dense, top 5, chưa lọc thành phố) không có nhãn
+    variant: city_k10
     seed: 7
     # Giám khảo phải khác hãng với mọi LLM trả lời, để LLM không tự chấm bài của chính nó.
     # 02/11/2026: Groq không có Llama chat nên dùng gpt-oss-120b (OpenAI) chấm; 70 câu qwen cũ do Gemini chấm vẫn giữ
@@ -168,3 +171,18 @@ rag:
     hybrid_rrf_fixed:
       chunking: {strategy: fixed, size: 250, overlap: 50}
       retriever: {type: hybrid, fusion: rrf, components: [{type: bm25}, {type: dense, embedding: *e5_base}]}
+    # 6. Cải thiện bước tìm kiếm (02/11/2026): lọc theo thành phố trong câu hỏi, đoạn ngắn hơn cho dense
+    #    (e5 chỉ đọc 512 token đầu; đoạn 250 từ tiếng Việt đã gần giới hạn)
+    dense_e5_base_city: {retriever: {type: city_filter, base: {type: dense, embedding: *e5_base}}}
+    dense_e5_base_sentence:
+      chunking: {strategy: sentence, size: 150}
+      retriever: {type: dense, embedding: *e5_base}
+    dense_e5_base_section150:
+      chunking: {strategy: section, size: 150, overlap: 30}
+      retriever: {type: dense, embedding: *e5_base}
+    dense_e5_base_sentence_city:
+      chunking: {strategy: sentence, size: 150}
+      retriever: {type: city_filter, base: {type: dense, embedding: *e5_base}}
+    hybrid_weighted_city:
+      retriever: {type: city_filter, base: {type: hybrid, fusion: weighted, weights: [0.3, 0.7], depth: 200,
+                                             components: [{type: bm25}, {type: dense, embedding: *e5_base}]}}

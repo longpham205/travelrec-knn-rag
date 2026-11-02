@@ -2,6 +2,17 @@
 
 Ghi mới nhất lên trên. Mỗi mục: làm gì, kết quả (kèm số nếu có), vấn đề còn lại.
 
+## 02/11/2026 (đêm): cải thiện bước tìm kiếm của RAG
+
+- Thêm retriever `city_filter` (nhận ra thành phố trong câu hỏi, chỉ giữ đoạn của thành phố đó); nhận đúng 183/186 câu.
+- 5 thí nghiệm mới: lọc thành phố, đoạn ngắn (theo câu / theo mục 150 từ), kết hợp. Cải thiện Hit@5 nhỏ (+0.02–0.05):
+  dense vốn đã đúng thành phố, lỗi chủ yếu là nhầm giữa đoạn trong cùng thành phố. Hit@10 hơn Hit@5 ~0.10.
+- Web đổi sang lọc thành phố + top 10 ([ADR-0009](../adr/0009-loc-thanh-pho-va-top10.md)). Qwen trả lời lại 50 câu
+  trong phạm vi (Groq hết quota token/ngày ở câu 51 nên 20 câu ngoài phạm vi chưa chạy), giám khảo Claude chấm:
+  **trả lời đúng 54% → 62%**, vẫn 100% khi tìm được đoạn gốc.
+- `07_eval_answers.py` có nhãn `variant` để không dùng lại câu trả lời của cấu hình tìm kiếm cũ; mỗi dòng ghi retriever
+  và top_k.
+
 ## 02/11/2026 (khuya): ba giám khảo cho câu trả lời của qwen
 
 - Yêu cầu đổi giám khảo sang Llama trên Groq: tài khoản Groq không có Llama chat (chỉ có llama-prompt-guard, là bộ lọc).
