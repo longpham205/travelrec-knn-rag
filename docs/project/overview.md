@@ -1,6 +1,6 @@
 # Tổng quan
 
-**Đề tài:** Ứng dụng KNN và RAG trong hệ thống gợi ý và tư vấn du lịch thông minh. Môn Khai phá Dữ liệu.
+**Đề tài:** Ứng dụng KNN và RAG trong hệ thống gợi ý khách sạn và tư vấn du lịch thông minh. Môn Khai phá Dữ liệu.
 
 ## Bài toán
 

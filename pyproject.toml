@@ -1,7 +1,7 @@
 [project]
 name = "travelrec"
 version = "0.1.0"
-description = "Ứng dụng KNN và RAG trong hệ thống gợi ý và tư vấn du lịch thông minh"
+description = "Ứng dụng KNN và RAG trong hệ thống gợi ý khách sạn và tư vấn du lịch thông minh"
 requires-python = ">=3.11"
 
 [build-system]

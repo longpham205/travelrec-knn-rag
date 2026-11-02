@@ -1,4 +1,4 @@
-# Ứng dụng KNN và RAG trong hệ thống gợi ý và tư vấn du lịch thông minh
+# Ứng dụng KNN và RAG trong hệ thống gợi ý khách sạn và tư vấn du lịch thông minh
 
 Đồ án môn Khai phá Dữ liệu. Hệ thống có hai phần nối với nhau:
 
