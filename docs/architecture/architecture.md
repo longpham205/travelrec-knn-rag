@@ -7,7 +7,8 @@
 | `bin/` | Lệnh chạy nhanh: `setup`, `pipeline`, `run`, `test` (bản `.bat` và `.sh`) |
 | `backend/` | Toàn bộ logic Python, là một package (`from backend.recsys.knn import UserKNN`) |
 | `frontend/` | Giao diện HTML/CSS/JS thuần, FastAPI phục vụ trực tiếp, không có bước build |
-| `scripts/` | Các bước pipeline 01–06, mỗi file một bước, gọi vào `backend/` |
+| `scripts/` | Các bước pipeline 01–07, mỗi file một bước, gọi vào `backend/` |
+| `tools/` | Công cụ phụ chạy tay: chọn đoạn nguồn cho bộ câu hỏi độc lập, xuất/nhập bài chấm cho giám khảo Claude |
 | `data/` | Dữ liệu; chỉ `data/eval/` được commit |
 | `docs/` | Tài liệu và bảng kết quả (`docs/results/`) |
 | `notebooks/` | Phân tích, vẽ hình cho báo cáo |
@@ -23,7 +24,8 @@ backend/
 ├── rag/           chunking.py, embeddings.py, retrievers.py,  thuật toán RAG, mỗi loại thành phần
 │                  rerankers.py, llm.py, providers.py,          có registry (xem dưới)
 │                  prompts.py
-├── evaluation/    recsys_metrics.py, rag_metrics.py, stats.py chỉ số và thống kê
+├── evaluation/    recsys_metrics.py, rag_metrics.py, stats.py, chỉ số, thống kê, tiêu chí chấm
+│                  answer_judging.py                           câu trả lời dùng chung cho mọi giám khảo
 ├── services/      hotel_recommender.py, travel_advisor.py,    ghép thuật toán thành chức năng
 │                  factory.py                                   cho API dùng
 ├── api/           app.py (endpoint), main.py (điểm vào)
@@ -63,7 +65,7 @@ Mỗi loại thành phần có một giao diện chung và một registry ánh x
 |---|---|---|
 | LLM | `generate(prompt, system, json_mode) -> str` | `rag.llm.provider`: gemini, openai, anthropic, groq, openrouter, deepseek, ollama, openai_compatible |
 | Embedding | `encode(texts, kind) -> ndarray` | `rag.embedding.provider`: sentence_transformers, openai, gemini, ollama, … |
-| Retriever | `search(query, k) -> list[Hit]` | `rag.retriever.type`: bm25, tfidf, dense, hybrid, rerank (lồng nhau được) |
+| Retriever | `search(query, k) -> list[Hit]` | `rag.retriever.type`: bm25, tfidf, dense, hybrid, rerank, city_filter (lồng nhau được) |
 | Reranker | `score(query, passages) -> list[float]` | trong retriever `rerank`: cross_encoder, llm |
 | Chunker | `split(page) -> list[dict]` | `rag.chunking.strategy`: section, fixed, sentence, semantic |
 
@@ -83,7 +85,7 @@ class MyLLM:
 ```
 frontend/js/advisor.js ──POST /api/advise──► api/app.py
    └► services/travel_advisor.py
-        ├► rag/retrievers.py      tìm 5 đoạn văn gần nhất
+        ├► rag/retrievers.py      tìm 10 đoạn văn gần nhất, chỉ trong thành phố được nhắc (ADR-0009)
         ├► rag/llm.py             ghép prompt, gọi LLM theo rag.llm
         └► detect_city()          nhận ra thành phố trong câu hỏi
    └► services/hotel_recommender.py   UserKNN gợi ý khách sạn ở thành phố đó

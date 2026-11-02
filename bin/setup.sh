@@ -10,6 +10,6 @@ PY=.venv/bin/python
 "$PY" -m pip install -e .
 if [ ! -f .env ]; then
     cp .env.example .env
-    echo "Đã tạo .env - hãy điền GEMINI_API_KEY vào file này."
+    echo "Đã tạo .env - hãy điền GROQ_API_KEY (LLM mặc định) và GEMINI_API_KEY (sinh câu hỏi) vào file này."
 fi
 echo "Cài đặt xong. Tiếp theo: bin/pipeline.sh rồi bin/run.sh"

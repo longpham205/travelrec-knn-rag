@@ -36,7 +36,8 @@ backend/      logic Python
   configs/      default.yaml
   tests/
 frontend/     HTML/CSS/JS thuần (ES modules)
-scripts/      các bước pipeline 01–06
+scripts/      các bước pipeline 01–07
+tools/        công cụ phụ: chọn đoạn nguồn cho bộ câu hỏi độc lập, xuất/nhập bài chấm cho giám khảo Claude
 data/         raw/, processed/, logs/ (không commit) · eval/ (bộ câu hỏi, có commit)
 docs/         tài liệu + results/ (bảng kết quả)
 notebooks/    phân tích, vẽ hình

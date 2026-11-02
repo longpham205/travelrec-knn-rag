@@ -9,6 +9,6 @@ if not exist .venv (
 .venv\Scripts\python -m pip install -e . || exit /b 1
 if not exist .env (
     copy .env.example .env >nul
-    echo Da tao .env - hay dien GEMINI_API_KEY vao file nay.
+    echo Da tao .env - hay dien GROQ_API_KEY - LLM mac dinh - va GEMINI_API_KEY - sinh cau hoi - vao file nay.
 )
 echo Cai dat xong. Tiep theo: bin\pipeline.bat roi bin\run.bat
