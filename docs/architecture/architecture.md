@@ -27,7 +27,8 @@ backend/
 ├── evaluation/    recsys_metrics.py, rag_metrics.py, stats.py, chỉ số, thống kê, tiêu chí chấm
 │                  answer_judging.py                           câu trả lời dùng chung cho mọi giám khảo
 ├── services/      hotel_recommender.py, travel_advisor.py,    ghép thuật toán thành chức năng
-│                  factory.py                                   cho API dùng
+│                  chat_assistant.py, hotel_info.py,           cho API dùng (chatbot, hồ sơ
+│                  factory.py                                   khách sạn)
 ├── api/           app.py (endpoint), main.py (điểm vào)
 ├── configs/       default.yaml
 └── tests/
@@ -80,23 +81,34 @@ class MyLLM:
 
 `providers.py` giữ địa chỉ và tên biến key của các dịch vụ tương thích API OpenAI, dùng chung cho LLM và embedding.
 
-## Luồng một câu hỏi trên web
+## Luồng một tin nhắn trên web (chatbot)
+
+Giao diện là một khung chat (`frontend/js/chat.js`). Mỗi tin nhắn gửi kèm ngữ cảnh: thành phố đang nói tới
+(nhớ giữa các lượt) và các khách sạn người dùng đã bấm "Tôi đã ở đây".
 
 ```
-frontend/js/advisor.js ──POST /api/advise──► api/app.py
-   └► services/travel_advisor.py
-        ├► rag/retrievers.py      tìm 10 đoạn văn gần nhất, chỉ trong thành phố được nhắc (ADR-0009)
-        ├► rag/llm.py             ghép prompt, gọi LLM theo rag.llm
-        └► detect_city()          nhận ra thành phố trong câu hỏi
-   └► services/hotel_recommender.py   UserKNN gợi ý khách sạn ở thành phố đó
-◄── {answer, sources, city, hotels}
+frontend/js/chat.js ──POST /api/chat {message, city, liked, model}──► api/app.py
+   └► services/chat_assistant.py   phân loại bằng từ khoá, không gọi thêm LLM:
+        1. nhắc tên một khách sạn  → services/hotel_info.py: trả lời từ hồ sơ khách sạn (LLM chỉ dựa vào hồ sơ)
+                                     + khách sạn tương tự theo ItemKNN
+        2. hỏi về khách sạn/chỗ ở  → services/hotel_recommender.py: KNN gợi ý ở thành phố đang nói tới
+        3. còn lại                 → services/travel_advisor.py (RAG): tìm 10 đoạn văn trong thành phố
+                                     được nhắc (ADR-0009), LLM trả lời có trích nguồn; kèm 3 khách sạn gợi ý
+        Câu tiếp nối không nhắc thành phố ("còn ăn gì?") được thêm thành phố của lượt trước.
+◄── {intent, answer, sources, city, hotels, hotel?}
 ```
+
+Bấm tên khách sạn trên thẻ gọi `GET /api/hotels/{id}/card` để hiện hồ sơ mà không cần LLM.
 
 ## API
 
 | Endpoint | Mô tả |
 |---|---|
+| `POST /api/chat` | `{message, city, liked, model}` → `intent` (travel / hotels / hotel_info), câu trả lời, nguồn, thành phố, khách sạn; 503 nếu phần tư vấn tắt, 502 nếu LLM lỗi |
+| `GET /api/hotels/{id}/card` | Hồ sơ khách sạn, liên kết Google Maps, 4 khách sạn tương tự (ItemKNN) |
 | `GET /api/cities` | 9 thành phố |
 | `GET /api/hotels?city=` | Khách sạn (sắp theo số lượt đánh giá) |
 | `POST /api/recommend` | `{liked, city, k, model}` → danh sách gợi ý; `liked` rỗng thì dùng MostPop |
-| `POST /api/advise` | `{question, k, liked}` → câu trả lời, nguồn, thành phố, khách sạn gợi ý; 503 nếu chưa có kho tài liệu/key/thư viện, 502 nếu LLM lỗi |
+| `POST /api/advise` | `{question, k, liked}` → câu trả lời, nguồn, thành phố, khách sạn gợi ý (một lượt, không nhớ ngữ cảnh) |
+
+Các file giao diện được gửi kèm `Cache-Control: no-cache` để trình duyệt luôn lấy bản mới sau khi sửa code.

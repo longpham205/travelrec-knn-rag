@@ -8,7 +8,8 @@
   dense e5-base (lọc theo thành phố, 10 đoạn), trả lời bằng Groq (qwen). LLM (Gemini, OpenAI, Claude, Groq, Ollama…), embedding, cách tìm kiếm và
   cách chia đoạn đều chọn được trong `backend/configs/default.yaml`.
   Tìm tài liệu theo vector cũng là KNN trong không gian embedding.
-- **Kết nối:** câu hỏi nhắc thành phố nào thì gợi ý khách sạn ở thành phố đó.
+- **Chatbot nối hai phần:** nhớ thành phố đang nói tới giữa các lượt, tự chọn trả lời bằng RAG hay gợi ý khách sạn
+  bằng KNN; bấm tên khách sạn để xem hồ sơ (tra từ web cho 270 khách sạn) và khách sạn tương tự (ItemKNN).
 
 ## Bắt đầu nhanh (Windows)
 
@@ -31,14 +32,14 @@ backend/      logic Python
   recsys/       Random, MostPop, UserKNN, ItemKNN
   rag/          chia đoạn, embedding, BM25 / TF-IDF / Dense / Hybrid / Rerank, adapter LLM
   evaluation/   chỉ số gợi ý, chỉ số RAG, bootstrap, Wilcoxon
-  services/     ghép thuật toán thành chức năng cho API
+  services/     ghép thuật toán thành chức năng cho API (gợi ý, tư vấn, chatbot, hồ sơ khách sạn)
   api/          FastAPI
   configs/      default.yaml
   tests/
-frontend/     HTML/CSS/JS thuần (ES modules)
+frontend/     giao diện chatbot, HTML/CSS/JS thuần (ES modules)
 scripts/      các bước pipeline 01–07
-tools/        công cụ phụ: chọn đoạn nguồn cho bộ câu hỏi độc lập, xuất/nhập bài chấm cho giám khảo Claude
-data/         raw/, processed/, logs/ (không commit) · eval/ (bộ câu hỏi, có commit)
+tools/        công cụ phụ: bộ câu hỏi độc lập, bài chấm cho giám khảo Claude, gộp hồ sơ khách sạn, vẽ sơ đồ
+data/         raw/, processed/, logs/ (không commit) · eval/ (bộ câu hỏi), hotels/ (hồ sơ khách sạn) có commit
 docs/         tài liệu + results/ (bảng kết quả)
 notebooks/    phân tích, vẽ hình
 ```

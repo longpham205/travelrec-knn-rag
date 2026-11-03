@@ -112,7 +112,7 @@ def rag_flow():
 
 def architecture():
     fig, ax = canvas(12, 8.4)
-    box(ax, 2.2, 7.0, 7.6, 0.95, "Giao diện web  (HTML / CSS / JavaScript)", color=GRAY)
+    box(ax, 2.2, 7.0, 7.6, 0.95, "Giao diện chatbot  (HTML / CSS / JavaScript)", color=GRAY)
     box(
         ax,
         2.2,
@@ -120,10 +120,21 @@ def architecture():
         7.6,
         1.05,
         "API  (FastAPI)",
-        ["/api/cities · /api/hotels · /api/recommend · /api/advise"],
+        ["/api/chat · /api/hotels/{id}/card · /api/recommend · /api/advise"],
         GRAY,
     )
-    box(ax, 2.2, 4.1, 7.6, 1.15, "Dịch vụ  (services)", ["HotelRecommender                    TravelAdvisor"])
+    box(
+        ax,
+        2.2,
+        3.95,
+        7.6,
+        1.4,
+        "Dịch vụ  (services)",
+        [
+            "ChatAssistant: nhớ thành phố, chọn RAG / KNN / hồ sơ khách sạn",
+            "HotelRecommender  ·  TravelAdvisor  ·  HotelInfo",
+        ],
+    )
     box(ax, 2.2, 2.25, 3.6, 1.5, "Gợi ý  (recsys)", ["Random, MostPop", "UserKNN, ItemKNN"], GREEN)
     box(ax, 6.2, 2.25, 3.6, 1.5, "RAG  (rag)", ["chia đoạn, embedding,", "retriever, reranker, LLM"], ORANGE)
     box(
@@ -133,7 +144,7 @@ def architecture():
         7.6,
         1.05,
         "Dữ liệu  (data)",
-        ["ViHoRec (798 × 535)  ·  trang Wikivoyage / Wikipedia"],
+        ["ViHoRec (798 × 535)  ·  Wikivoyage / Wikipedia  ·  hồ sơ 270 khách sạn"],
         GRAY,
     )
     box(
@@ -146,10 +157,10 @@ def architecture():
         color=GRAY,
         fill=0.04,
     )
-    for y0, y1 in [(7.0, 6.65), (5.6, 5.25)]:
+    for y0, y1 in [(7.0, 6.65), (5.6, 5.35)]:
         arrow(ax, (6.0, y0), (6.0, y1), style="<|-|>")
-    arrow(ax, (4.0, 4.1), (4.0, 3.75))
-    arrow(ax, (8.0, 4.1), (8.0, 3.75))
+    arrow(ax, (4.0, 3.95), (4.0, 3.75))
+    arrow(ax, (8.0, 3.95), (8.0, 3.75))
     arrow(ax, (4.0, 2.25), (4.0, 1.9))
     arrow(ax, (8.0, 2.25), (8.0, 1.9))
     # bên phải: cấu hình và pipeline đánh giá

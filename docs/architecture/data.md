@@ -8,6 +8,7 @@
 | `data/raw/wiki/` | Không | Trang wiki dạng JSON, tải bằng `scripts/02` |
 | `data/processed/` | Không | `chunks.jsonl`, cache embedding |
 | `data/eval/` | **Có** | Bộ câu hỏi đánh giá RAG |
+| `data/hotels/` | **Có** (trừ `parts/`) | Hồ sơ khách sạn tra từ web (`hotel_profiles.jsonl`) |
 | `data/logs/` | Không | Log mỗi lần chạy script |
 
 Dữ liệu thô không commit vì giấy phép và dung lượng; ai cũng tạo lại được bằng `bin/pipeline`.
@@ -111,3 +112,30 @@ từ 14 lên 91 đoạn.
 trùng ≥ 50% âm tiết với đoạn gốc (so với đoạn ngắn hơn). Câu ngoài phạm vi để `gold_text` rỗng.
 
 Câu hỏi đánh giá **không bao giờ** được đưa vào kho tài liệu.
+
+## 4. Hồ sơ khách sạn (`data/hotels/hotel_profiles.jsonl`)
+
+ViHoRec chỉ có tên và thành phố, kho Wikivoyage/Wikipedia không nói về từng khách sạn, nên để chatbot giới thiệu được
+một khách sạn, nhóm tra cứu web cho **30 khách sạn nhiều lượt đánh giá nhất mỗi thành phố (270 khách sạn)**, ngày
+03/11/2026. Mỗi khách sạn tìm 1–2 lượt; đoạn giới thiệu được viết lại (không chép nguyên văn), không ghi giá phòng.
+Làm thử 10 khách sạn Đà Lạt trước, phần còn lại do các phiên Claude con làm theo cùng mẫu; gộp và kiểm tra bằng
+`tools/merge_hotel_profiles.py` (file trung gian ở `data/hotels/parts/`, không commit).
+
+```json
+{"hotel_id": "H0027", "name": "Hôtel Colline Dalat", "city": "Đà Lạt", "found": true, "confidence": "cao",
+ "summary": "Khách sạn 4 sao mở cửa năm 2019 ở số 10 Phan Bội Châu…", "address": "10 Phan Bội Châu, Phường 1, Đà Lạt",
+ "stars": "4", "highlights": ["…"], "suitable_for": "…", "notes": "…",
+ "sources": [{"title": "Expedia", "url": "…"}], "accessed": "2026-11-03"}
+```
+
+| Độ tin cậy | Số hồ sơ | Nghĩa |
+|---|---|---|
+| cao | 121 | nhiều nguồn khớp, có địa chỉ |
+| trung bình | 115 | ít nguồn hoặc thiếu chi tiết |
+| thấp | 29 | không chắc đúng khách sạn (trùng/gần tên); web hiện cảnh báo |
+| không tìm được | 5 | `found: false`; web nói rõ là chưa có thông tin |
+
+- Khi các trang mâu thuẫn (hạng sao, số phòng, địa chỉ) thì ghi khoảng và nêu trong `notes`, không tự chọn.
+- Phát hiện vài khách sạn có thể trùng trong ViHoRec (hai mã cho một cơ sở), ví dụ VinOasis / Wyndham Grand Phú Quốc,
+  RAON Hotel / Nam Thu (Quy Nhơn), hai mã của Hôtel Colline và Dalat Wonder. Chỉ ghi chú, không sửa dữ liệu gốc.
+- Hồ sơ là thông tin tham khảo tại ngày tra cứu, **nằm ngoài phần đánh giá định lượng**; chỉ dùng cho chatbot.

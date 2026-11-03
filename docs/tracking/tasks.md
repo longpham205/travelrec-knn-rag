@@ -27,3 +27,4 @@ Cập nhật khi nhận hoặc xong việc. Cột "Ai" ghi tên thành viên ph�
 - LLM, embedding, retriever, chunking thay được bằng config; phần tư vấn chạy thật với Gemini (01/11/2026)
 - Giai đoạn 2: shrinkage, phân tích theo độ dài lịch sử và theo thành phố (01/11/2026)
 - Giai đoạn 3: kho tài liệu 34 trang; giai đoạn 5: so sánh 10 cấu hình tìm kiếm, chọn dense e5-base (02/11/2026)
+- Chatbot tư vấn (nhớ thành phố, tự chọn RAG/KNN), hồ sơ 270 khách sạn tra từ web; báo cáo Chương 3 cập nhật theo chatbot (03/11/2026)
