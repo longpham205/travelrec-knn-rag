@@ -4,8 +4,28 @@ import { advise, escapeHtml, hotelListHtml } from "./api.js";
 
 const $ = (id) => document.getElementById(id);
 
+// Markdown tối thiểu mà LLM hay dùng: **đậm**, gạch đầu dòng (* hoặc -) và danh sách đánh số.
 function renderAnswer(text) {
-  return escapeHtml(text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>");
+  const bold = (s) => s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  const out = [];
+  let list = null;  // {tag, items} khi đang gom các dòng của một danh sách
+  const flush = () => {
+    if (list) out.push(`<${list.tag}>${list.items.map((i) => `<li>${i}</li>`).join("")}</${list.tag}>`);
+    list = null;
+  };
+  for (const line of escapeHtml(text).split("\n")) {
+    const m = line.match(/^\s*(?:([*-])|(\d+)[.)])\s+(.*)$/);
+    if (m) {
+      const tag = m[1] ? "ul" : "ol";
+      if (!list || list.tag !== tag) { flush(); list = { tag, items: [] }; }
+      list.items.push(bold(m[3]));
+    } else {
+      flush();
+      if (line.trim()) out.push(`<p>${bold(line)}</p>`);
+    }
+  }
+  flush();
+  return out.join("");
 }
 
 export function initAdvisor(state) {
