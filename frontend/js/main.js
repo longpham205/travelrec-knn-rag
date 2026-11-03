@@ -1,18 +1,10 @@
-// Khởi động trang: trạng thái dùng chung + nạp danh sách thành phố, khách sạn.
+// Khởi động trang: trạng thái hội thoại dùng chung cho mọi tin nhắn.
 
-import { initAdvisor } from "./advisor.js";
-import { escapeHtml, getCities, getHotels } from "./api.js";
-import { initHotels } from "./hotels.js";
+import { initChat } from "./chat.js";
 import { initTheme } from "./theme.js";
 
-// liked: khách sạn người dùng đã ở (hotel_id → tên), dùng cho cả gợi ý lẫn hỏi đáp
-const state = { liked: new Map(), hotels: [] };
+// city: thành phố đang nói tới (nhớ giữa các lượt); liked: khách sạn đã ở (hotel_id → tên), dùng cho KNN
+const state = { city: null, liked: new Map() };
 
 initTheme();
-initAdvisor(state);
-initHotels(state);
-
-const cities = await getCities();
-document.getElementById("city").innerHTML +=
-  cities.map((c) => `<option>${escapeHtml(c)}</option>`).join("");
-state.hotels = await getHotels();
+initChat(state);

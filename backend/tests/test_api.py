@@ -52,3 +52,82 @@ def test_advise_reports_llm_error():
 
     r = client(BrokenAdvisor()).post("/api/advise", json={"question": "Ăn gì ở Huế?"})
     assert r.status_code == 502 and "model không tồn tại" in r.json()["detail"]
+
+
+class RecordingAdvisor(FakeAdvisor):
+    """Ghi lại câu hỏi thật sự gửi xuống RAG."""
+
+    def __init__(self):
+        self.questions = []
+
+    def answer(self, question, k):
+        self.questions.append(question)
+        return super().answer(question, k)
+
+
+def test_chat_hotel_question_uses_knn_without_llm():
+    r = client().post("/api/chat", json={"message": "Gợi ý khách sạn ở Huế"}).json()
+    assert r["intent"] == "hotels" and r["city"] == "Huế" and r["sources"] == []
+    assert {h["location"] for h in r["hotels"]} == {"Huế"} and "độ phổ biến" in r["answer"]
+
+
+def test_chat_follow_up_keeps_city_and_new_city_switches():
+    adv = RecordingAdvisor()
+    rec = HotelRecommender(HOTELS, X, {"UserKNN": UserKNN(k=2), "MostPop": MostPop()})
+    c = TestClient(create_app(rec, adv))
+    r = c.post("/api/chat", json={"message": "Còn ăn gì?", "city": "Huế", "liked": ["H0"]}).json()
+    assert adv.questions[-1] == "Còn ăn gì? (ở Huế)"
+    assert r["intent"] == "travel" and r["city"] == "Huế" and {h["location"] for h in r["hotels"]} == {"Huế"}
+    r = c.post("/api/chat", json={"message": "Đà Lạt có gì chơi?", "city": "Huế"}).json()
+    assert adv.questions[-1] == "Đà Lạt có gì chơi?" and r["city"] == "Đà Lạt"
+
+
+def test_chat_errors():
+    c = client()
+    assert c.post("/api/chat", json={"message": "Huế có gì chơi?"}).status_code == 503
+    assert c.post("/api/chat", json={"message": "khách sạn nào tốt", "liked": ["H9"]}).status_code == 404
+    r = c.post("/api/chat", json={"message": "khách sạn nào tốt", "city": "Hà Nội"}).json()
+    assert r["city"] is None  # thành phố ngữ cảnh không hợp lệ thì bỏ qua
+
+
+def hotel_client(advisor=None):
+    from backend.services.hotel_info import HotelInfo
+    profile = {"hotel_id": "H1", "name": "Bình", "city": "Huế", "found": True,
+               "summary": "Khách sạn 3 sao gần sông.", "address": "1 Lê Lợi", "stars": "3",
+               "highlights": ["Gần sông"], "suitable_for": None, "notes": None,
+               "sources": [{"title": "Trang A", "url": "https://a"}]}
+    info = HotelInfo(HOTELS[["hotel_id", "name", "location"]].to_dict("records"), [profile])
+    rec = HotelRecommender(HOTELS, X, {"UserKNN": UserKNN(k=2), "MostPop": MostPop()})
+    return TestClient(create_app(rec, advisor, hotel_info=info))
+
+
+def test_core_name_strips_generic_words():
+    from backend.services.hotel_info import core_name
+    assert core_name("Hôtel Colline Dalat", "Đà Lạt") == "colline"
+    assert core_name("Khu nghỉ dưỡng Terracotta Đà Lạt", "Đà Lạt") == "terracotta"
+
+
+def test_chat_about_named_hotel_uses_profile():
+    msg = {"message": "Khách sạn Bình có gì hay?", "city": "Đà Lạt"}
+    r = hotel_client().post("/api/chat", json=msg).json()
+    assert r["intent"] == "hotel_info" and r["city"] == "Huế"
+    assert r["answer"] == "Khách sạn 3 sao gần sông."  # không có LLM thì trả nguyên đoạn giới thiệu
+    assert r["sources"][0]["url"] == "https://a" and "H1" not in {h["hotel_id"] for h in r["hotels"]}
+    r = hotel_client().post("/api/chat", json={"message": "giới thiệu khách sạn Cúc"}).json()
+    assert r["intent"] == "hotel_info" and "chưa có thông tin" in r["answer"] and r["sources"] == []
+
+
+def test_hotel_card_endpoint():
+    c = hotel_client()
+    card = c.get("/api/hotels/H1/card").json()
+    assert card["profile"]["stars"] == "3" and "maps" in card["maps_url"] and card["city"] == "Huế"
+    assert c.get("/api/hotels/H9/card").status_code == 404
+
+
+def test_find_hotel_prefers_profiled_duplicate():
+    from backend.services.hotel_info import HotelInfo
+    hotels = [{"hotel_id": "A", "name": "Hôtel Colline Đà Lạt", "location": "Đà Lạt"},
+              {"hotel_id": "B", "name": "Hôtel Colline Dalat", "location": "Đà Lạt"}]
+    info = HotelInfo(hotels, [{"hotel_id": "B", "name": "Hôtel Colline Dalat", "found": True}])
+    assert info.find_in_text("Colline có hồ bơi không?") == "B"
+    assert info.find_in_text("Ăn gì ở Đà Lạt?") is None

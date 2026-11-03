@@ -11,3 +11,6 @@ __pycache__/
 data/raw/
 data/processed/
 data/logs/
+
+# File trung gian khi tra hồ sơ khách sạn (đã gộp vào data/hotels/hotel_profiles.jsonl)
+data/hotels/parts/

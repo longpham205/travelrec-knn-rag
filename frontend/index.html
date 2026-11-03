@@ -13,46 +13,32 @@
 <body>
   <header>
     <div>
-      <h1>Tư vấn du lịch Việt Nam</h1>
+      <h1>Trợ lý du lịch Việt Nam</h1>
       <p>Hỏi đáp bằng RAG trên Wikivoyage/Wikipedia · Gợi ý khách sạn bằng KNN trên dữ liệu ViHoRec</p>
     </div>
     <button id="theme-toggle" class="theme-toggle" type="button"></button>
   </header>
 
-  <main>
-    <section class="panel">
-      <h2>Hỏi đáp du lịch</h2>
-      <form id="ask-form">
-        <textarea id="question" rows="3" placeholder="Ví dụ: Đi Đà Lạt tháng mấy đẹp nhất? Ở Hội An nên ăn gì?"></textarea>
-        <button type="submit">Hỏi</button>
-      </form>
-      <div id="answer" class="answer" hidden></div>
-      <ol id="sources" class="sources"></ol>
-      <div id="ask-hotels"></div>
-    </section>
-
-    <section class="panel">
-      <h2>Gợi ý khách sạn</h2>
-      <div class="row">
-        <label>Thành phố
-          <select id="city"><option value="">Tất cả</option></select>
-        </label>
-        <label>Mô hình
-          <select id="model">
-            <option value="UserKNN">UserKNN</option>
-            <option value="ItemKNN">ItemKNN</option>
-            <option value="MostPop">Phổ biến nhất</option>
-          </select>
-        </label>
-      </div>
-      <label>Khách sạn bạn đã ở (chọn vài nơi để KNN hiểu sở thích)
-        <input id="hotel-search" type="search" placeholder="Gõ tên khách sạn…">
+  <main class="chat">
+    <div class="context">
+      <span>Đang nói về: <span id="ctx-city" class="muted">chưa chọn thành phố</span></span>
+      <span>Đã ở: <span id="ctx-liked" class="muted">chưa có</span></span>
+      <label>Mô hình
+        <select id="model">
+          <option value="UserKNN">UserKNN</option>
+          <option value="ItemKNN">ItemKNN</option>
+          <option value="MostPop">Phổ biến nhất</option>
+        </select>
       </label>
-      <ul id="hotel-options" class="options"></ul>
-      <div id="liked" class="chips"></div>
-      <button id="recommend-btn">Gợi ý</button>
-      <ol id="recs" class="recs"></ol>
-    </section>
+    </div>
+
+    <div id="log" class="log" aria-live="polite"></div>
+    <div id="suggestions" class="suggestions"></div>
+
+    <form id="chat-form" class="composer">
+      <textarea id="message" rows="1" placeholder="Hỏi về 9 thành phố: Đà Lạt, Nha Trang, Hội An… hoặc nhờ gợi ý khách sạn"></textarea>
+      <button type="submit">Gửi</button>
+    </form>
   </main>
 
   <footer>

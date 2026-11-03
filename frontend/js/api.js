@@ -9,16 +9,8 @@ async function request(path, body) {
   return data;
 }
 
-export const getCities = () => request("/api/cities");
-export const getHotels = () => request("/api/hotels");
-export const recommend = (payload) => request("/api/recommend", payload);
-export const advise = (payload) => request("/api/advise", payload);
+export const chat = (payload) => request("/api/chat", payload);
+export const hotelCard = (id) => request(`/api/hotels/${encodeURIComponent(id)}/card`);
 
 export const escapeHtml = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-
-export function hotelListHtml(items) {
-  return items.map((h) =>
-    `<li><strong>${escapeHtml(h.name)}</strong> <span class="muted">· ${escapeHtml(h.location)} · ${h.n_reviews} lượt</span></li>`
-  ).join("");
-}

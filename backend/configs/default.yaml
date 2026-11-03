@@ -5,6 +5,7 @@ paths:
   eval: data/eval
   logs: data/logs
   results: docs/results
+  hotels: data/hotels           # hồ sơ khách sạn tra từ web (hotel_profiles.jsonl)
   frontend: frontend
 
 vihorec:

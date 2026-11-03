@@ -8,6 +8,7 @@ from backend.rag.llm import build_llm
 from backend.rag.retrievers import RetrieverContext, build_retriever
 from backend.recsys.baselines import MostPop
 from backend.recsys.knn import ItemKNN, UserKNN
+from backend.services.hotel_info import HotelInfo
 from backend.services.hotel_recommender import HotelRecommender
 from backend.services.travel_advisor import TravelAdvisor
 
@@ -46,6 +47,13 @@ def build_advisor(cfg: dict) -> TravelAdvisor | None:
              rag["llm"]["provider"], rag["llm"]["model"], rag["retriever"])
     aliases = {city: info["aliases"] for city, info in cfg["cities"].items()}
     return TravelAdvisor(chunks, retriever, llm, aliases, top_k=rag["top_k"])
+
+
+def build_hotel_info(cfg: dict, recommender: HotelRecommender) -> HotelInfo:
+    path = cfg["paths"]["hotels"] / "hotel_profiles.jsonl"
+    profiles = read_jsonl(path) if path.exists() else []
+    log.info("Hồ sơ khách sạn: %d (%s)", len(profiles), path)
+    return HotelInfo(recommender.hotels[["hotel_id", "name", "location"]].to_dict("records"), profiles)
 
 
 def build_all(cfg: dict | None = None) -> tuple[HotelRecommender, TravelAdvisor | None, dict]:

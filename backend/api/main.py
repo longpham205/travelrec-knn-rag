@@ -4,7 +4,9 @@ Chạy: uvicorn backend.api.main:app --reload   (hoặc bin/run.bat) rồi mở 
 """
 
 from backend.api.app import create_app
-from backend.services.factory import build_all
+from backend.services.factory import build_all, build_hotel_info
 
 recommender, advisor, cfg = build_all()
-app = create_app(recommender, advisor, cfg["paths"]["frontend"])
+app = create_app(recommender, advisor, cfg["paths"]["frontend"],
+                 city_aliases={city: info["aliases"] for city, info in cfg["cities"].items()},
+                 hotel_info=build_hotel_info(cfg, recommender))

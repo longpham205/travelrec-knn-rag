@@ -5,6 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from backend.core.logging import get_logger
+from backend.services.chat_assistant import ChatAssistant
 
 log = get_logger(__name__)
 
@@ -22,8 +23,17 @@ class AdviseRequest(BaseModel):
     liked: list[str] = Field(default_factory=list)
 
 
-def create_app(recommender, advisor=None, web_dir=None) -> FastAPI:
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=2)
+    city: str | None = Field(None, description="thành phố của các lượt trước (ngữ cảnh hội thoại)")
+    liked: list[str] = Field(default_factory=list)
+    model: str = "UserKNN"
+
+
+def create_app(recommender, advisor=None, web_dir=None, city_aliases=None, hotel_info=None) -> FastAPI:
     app = FastAPI(title="Tư vấn du lịch Việt Nam (KNN + RAG)")
+    aliases = city_aliases or {c: [c] for c in recommender.cities()}
+    chat = ChatAssistant(recommender, advisor, aliases, hotel_info)
 
     @app.get("/api/cities")
     def cities():
@@ -57,6 +67,35 @@ def create_app(recommender, advisor=None, web_dir=None) -> FastAPI:
         )
         return result
 
+    @app.get("/api/hotels/{hotel_id}/card")
+    def hotel_card(hotel_id: str):
+        if hotel_info is None or hotel_id not in hotel_info.hotels:
+            raise HTTPException(404, f"Không có khách sạn: {hotel_id}")
+        return chat.hotel_card(hotel_id)
+
+    @app.post("/api/chat")
+    def chat_reply(req: ChatRequest):
+        if req.model not in recommender.models:
+            raise HTTPException(422, f"Mô hình hợp lệ: {list(recommender.models)}")
+        city = req.city if req.city in recommender.cities() else None
+        try:
+            return chat.reply(req.message, city, req.liked, req.model)
+        except KeyError as e:
+            raise HTTPException(404, str(e.args[0])) from e
+        except RuntimeError as e:  # phần tư vấn đang tắt
+            raise HTTPException(503, str(e)) from e
+        except Exception as e:  # lỗi từ nhà cung cấp LLM
+            log.exception("Lỗi khi gọi LLM")
+            raise HTTPException(502, f"LLM lỗi: {type(e).__name__}: {str(e)[:300]}") from e
+
     if web_dir is not None:
+        @app.middleware("http")
+        async def revalidate_static(request, call_next):
+            # Trình duyệt hỏi lại server mỗi lần (file không đổi thì nhận 304), tránh chạy JS cũ sau khi sửa
+            response = await call_next(request)
+            if not request.url.path.startswith("/api/"):
+                response.headers["Cache-Control"] = "no-cache"
+            return response
+
         app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")
     return app
