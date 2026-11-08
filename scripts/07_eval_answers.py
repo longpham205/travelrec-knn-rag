@@ -87,10 +87,14 @@ for llm_cfg in answer_cfgs:
         docs = [chunks[h.index] for h in retriever.search(q["question"], rag["top_k"])]
         if qkey in old:  # dùng lại câu trả lời đã có, để các giám khảo chấm cùng một câu trả lời
             answer, answer_model = old[qkey]["answer"], old[qkey].get("answer_model", llm_cfg["model"])
+            cost = {k: old[qkey].get(k) for k in ("latency_s", "tokens_in", "tokens_out", "tokens_reasoning")}
         else:
             try:
                 answer = answer_llm.generate(build_prompt(q["question"], docs), system=SYSTEM_PROMPT)
                 answer_model = answer_llm.model
+                usage = answer_llm.usage or {}
+                cost = {"latency_s": round(answer_llm.latency, 2), "tokens_in": usage.get("in"),
+                        "tokens_out": usage.get("out"), "tokens_reasoning": usage.get("reasoning")}
             except QuotaExhausted:
                 log.warning("LLM trả lời hết quota mọi model; dừng ở câu %d/%d", i, len(questions))
                 break
@@ -121,7 +125,7 @@ for llm_cfg in answer_cfgs:
             "llm": llm_name, "answer_model": answer_model, "judge_cfg": judge_name,
             "retriever": rag["retriever"], "top_k": rag["top_k"],
             "judge": None if ANSWERS_ONLY else judge.model,
-            "answer": answer,
+            "answer": answer, **cost,
             "retrieved_gold": in_scope and any(is_relevant(d, q["gold_page"], q["gold_text"]) for d in docs),
             "cites": bool(re.search(r"\[\d+\]", answer)),
             "f1": round(token_f1(answer, q["answer"]), 4) if in_scope else None,

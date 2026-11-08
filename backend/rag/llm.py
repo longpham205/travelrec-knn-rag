@@ -75,6 +75,11 @@ class OpenAILLM:
         if json_mode:
             kwargs["response_format"] = {"type": "json_object"}
         resp = self.client.chat.completions.create(**kwargs)
+        # Số token của lần gọi gần nhất, để tính chi phí khi so sánh LLM (scripts/07)
+        u = getattr(resp, "usage", None)
+        details = getattr(u, "completion_tokens_details", None) if u else None
+        self.usage = {"in": u.prompt_tokens, "out": u.completion_tokens,
+                      "reasoning": getattr(details, "reasoning_tokens", None)} if u else None
         return resp.choices[0].message.content or ""
 
 
@@ -159,6 +164,11 @@ class RotatingLLM:
     def model(self) -> str | None:
         return self.models[self.current] if self.current < len(self.models) else None
 
+    @property
+    def usage(self) -> dict | None:
+        """Số token của lần gọi gần nhất (nếu adapter có ghi)."""
+        return getattr(self._llm, "usage", None)
+
     def generate(self, prompt: str, system: str = "", json_mode: bool = False) -> str:
         while self.current < len(self.models):
             if self._llm is None:
@@ -166,7 +176,10 @@ class RotatingLLM:
             for attempt in range(self.retries + 1):
                 self.sleep(self.delay if attempt == 0 else self.wait)
                 try:
-                    return self._llm.generate(prompt, system=system, json_mode=json_mode)
+                    start = time.perf_counter()  # chỉ đo thời gian gọi LLM, không tính lúc chờ
+                    answer = self._llm.generate(prompt, system=system, json_mode=json_mode)
+                    self.latency = time.perf_counter() - start
+                    return answer
                 except Exception as e:
                     if not is_quota_error(e):
                         raise

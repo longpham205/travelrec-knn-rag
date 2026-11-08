@@ -1,6 +1,8 @@
 """Cho một phiên Claude riêng chấm câu trả lời (giám khảo tham chiếu), cùng tiêu chí với 07_eval_answers.
 
     python tools/manual_judge.py export    → data/processed/judge_batch.jsonl (ẩn tên model, xáo trộn)
+    python tools/manual_judge.py export --llm luna nano --questions 30
+                                           chỉ xuất LLM có tên chứa luna/nano, cùng 30 câu chọn ngẫu nhiên
                                              data/processed/judge_key.jsonl   (khoá: id → LLM, file, câu hỏi)
     python tools/manual_judge.py import    ← data/processed/judge_claude.jsonl (phiên chấm ghi: id + 4 trường)
                                              → thêm vào docs/results/rag_answers.jsonl (giám khảo JUDGE_NAME)
@@ -8,8 +10,8 @@
 Mỗi câu trả lời (LLM, bộ câu hỏi, câu hỏi) chỉ xuất một lần, kèm đúng các đoạn văn mà LLM đã nhận lúc trả lời.
 """
 
+import argparse
 import random
-import sys
 
 from backend.core.config import load_config
 from backend.core.io import append_jsonl, read_jsonl, write_jsonl
@@ -37,11 +39,20 @@ def unique_answers() -> dict[tuple, dict]:
     return out
 
 
-def export() -> None:
-    """Chỉ xuất câu trả lời chưa có trong khoá (lần trước đã xuất); số thứ tự nối tiếp, khoá cũ giữ nguyên."""
+def export(llm_filter: list[str] | None = None, n_questions: int | None = None) -> None:
+    """Chỉ xuất câu trả lời chưa có trong khoá (lần trước đã xuất); số thứ tự nối tiếp, khoá cũ giữ nguyên.
+
+    llm_filter: chỉ lấy LLM có tên chứa một trong các chuỗi này. n_questions: chỉ lấy ngẫu nhiên chừng ấy câu
+    hỏi, chung cho mọi LLM, để so các LLM trên cùng một tập câu.
+    """
     old_keys = read_jsonl(key_path) if key_path.exists() else []
     exported = {(k["llm"], k["file"], k["question"]) for k in old_keys}
-    items = [(a, r) for a, r in unique_answers().items() if a not in exported]
+    items = [(a, r) for a, r in unique_answers().items()
+             if a not in exported and (not llm_filter or any(f in a[0] for f in llm_filter))]
+    if n_questions:
+        questions = sorted({(a[1], a[2]) for a, _ in items})
+        picked = set(random.Random(2026).sample(questions, min(n_questions, len(questions))))
+        items = [(a, r) for a, r in items if (a[1], a[2]) in picked]
     if not items:
         log.info("Không có câu trả lời mới để xuất")
         return
@@ -86,4 +97,9 @@ def import_() -> None:
 
 
 if __name__ == "__main__":
-    {"export": export, "import": import_}[sys.argv[1]]()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("action", choices=["export", "import"])
+    ap.add_argument("--llm", nargs="+", help="chỉ xuất LLM có tên chứa các chuỗi này")
+    ap.add_argument("--questions", type=int, help="chỉ xuất chừng ấy câu hỏi (chung cho mọi LLM)")
+    args = ap.parse_args()
+    export(args.llm, args.questions) if args.action == "export" else import_()

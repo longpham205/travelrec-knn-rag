@@ -89,12 +89,13 @@ rag:
 
   # ---- LLM: gemini | openai | anthropic | groq | openrouter | deepseek | ollama | openai_compatible ----
   llm:
-    provider: groq               # 02/11/2026: gói miễn phí rộng hơn Gemini (20 lượt/ngày/model), ~1 giây/câu
-    model: qwen/qwen3.8-27b      # thử 3 model chat của Groq: qwen trả lời tiếng Việt trôi chảy, trích nguồn rõ nhất
-    temperature: 0.3
+    provider: openai             # 09/11/2026: so với nano trên 30 câu (giám khảo Claude) cùng độ đúng, cùng chi phí
+    model: gpt-5.6-luna          # (~$0,8/1.000 câu) nhưng bám tài liệu 30/30 so với 27/30; TÍNH PHÍ theo key OPENAI_API_KEY
+    temperature: null            # model suy luận không nhận temperature
     max_tokens: null
-    timeout: 60                  # giây; quá thời gian thì báo lỗi thay vì treo
+    timeout: 120                 # giây; quá thời gian thì báo lỗi thay vì treo
   # Ví dụ khác (key đặt trong .env):
+  #   {provider: groq, model: qwen/qwen3.8-27b, temperature: 0.3}   (miễn phí, dùng trước 09/11/2026)
   #   {provider: openai, model: gpt-4.1-mini, temperature: 0.3}
   #   {provider: anthropic, model: claude-opus-5-5, max_tokens: 16000, effort: low}
   #       (Claude không nhận temperature; fallbacks mặc định "default", đặt null nếu model không hỗ trợ)
@@ -116,7 +117,9 @@ rag:
   answer_eval:
     per_file: 25           # số câu lấy mẫu từ mỗi bộ câu hỏi trong phạm vi; câu ngoài phạm vi lấy hết
     # Nhãn phân biệt cấu hình tìm kiếm; câu trả lời cũ (dense, top 5, chưa lọc thành phố) không có nhãn
-    variant: city_k10
+    # 08/11/2026: so sánh LLM trả lời giá rẻ (llm_bench); cùng tìm kiếm city_filter + top 10 như city_k10.
+    # Đã bỏ các model đắt (gpt-5.4-mini, gpt-5.6-terra, gpt-5.6-sol, gpt-5.5) để không tốn phí API.
+    variant: llm_bench
     seed: 7
     # Giám khảo phải khác hãng với mọi LLM trả lời, để LLM không tự chấm bài của chính nó.
     # 02/11/2026: Groq không có Llama chat nên dùng gpt-oss-120b (OpenAI) chấm; 70 câu qwen cũ do Gemini chấm vẫn giữ
@@ -126,12 +129,16 @@ rag:
     judge: {provider: groq, model: openai/gpt-oss-120b, temperature: 0}
     judge_rotate_models: []
     # Các LLM trả lời cần so sánh (khác hãng với giám khảo); bỏ trống thì chỉ dùng rag.llm
+    # Model GPT dòng 5 là model suy luận, không nhận temperature: để null. GPT do OpenAI làm nên giám khảo của đợt
+    # llm_bench là phiên Claude độc lập (tools/manual_judge.py), không dùng gpt-oss.
     answer_llms:
       - {provider: groq, model: qwen/qwen3.8-27b, temperature: 0.3}
+      - {provider: openai, model: gpt-5.6-luna, temperature: null, timeout: 120}
+      - {provider: openai, model: gpt-5.4-nano, temperature: null, timeout: 120}
       # 02/11/2026: bỏ so sánh với Gemini (quota miễn phí không đủ chấm trong ngày). Muốn thêm lại:
       # - {provider: gemini, model: gemini-3.5-flash, temperature: 0.3,
       #    rotate_models: [gemini-3-flash-preview, gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-flash-lite-latest]}
-    delay: 3               # giây nghỉ giữa hai lần gọi, tránh vượt giới hạn số lượt mỗi phút
+    delay: 1               # giây nghỉ giữa hai lần gọi, tránh vượt giới hạn số lượt mỗi phút
     # Lỗi 429 do giới hạn theo phút (Groq): chờ rồi thử lại trước khi coi là hết quota và đổi model
     rate_limit_retries: 4
     rate_limit_wait: 20

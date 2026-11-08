@@ -12,6 +12,12 @@
 | groq/qwen/qwen3.8-27b @city_k10 | claude/phien-doc-lap | qa_claude.jsonl | 25 | 0.48 | 0.48 | 0.6 | 1.0 | 0.96 | 1.0 | 0.4 | nan | 0.199 |
 | groq/qwen/qwen3.8-27b @city_k10 | claude/phien-doc-lap | qa_generated.jsonl | 25 | 0.76 | 0.76 | 0.8 | 1.0 | 0.92 | 1.0 | 0.16 | nan | 0.316 |
 | groq/qwen/qwen3.8-27b @city_k10 | claude/phien-doc-lap | qa_out_of_scope.jsonl | 20 | nan | nan | nan | nan | 1.0 | 0.75 | nan | 0.95 | nan |
+| openai/gpt-5.4-nano @llm_bench | claude/phien-doc-lap | qa_claude.jsonl | 8 | 0.25 | 0.25 | 0.375 | 1.0 | 1.0 | 1.0 | 0.625 | nan | 0.225 |
+| openai/gpt-5.4-nano @llm_bench | claude/phien-doc-lap | qa_generated.jsonl | 10 | 0.7 | 0.7 | 0.8 | 1.0 | 0.8 | 1.0 | 0.1 | nan | 0.226 |
+| openai/gpt-5.4-nano @llm_bench | claude/phien-doc-lap | qa_out_of_scope.jsonl | 12 | nan | nan | nan | nan | 0.917 | 0.75 | nan | 0.833 | nan |
+| openai/gpt-5.6-luna @llm_bench | claude/phien-doc-lap | qa_claude.jsonl | 8 | 0.25 | 0.25 | 0.375 | 1.0 | 1.0 | 0.875 | 0.625 | nan | 0.226 |
+| openai/gpt-5.6-luna @llm_bench | claude/phien-doc-lap | qa_generated.jsonl | 10 | 0.7 | 0.7 | 0.8 | 1.0 | 1.0 | 1.0 | 0.1 | nan | 0.255 |
+| openai/gpt-5.6-luna @llm_bench | claude/phien-doc-lap | qa_out_of_scope.jsonl | 12 | nan | nan | nan | nan | 1.0 | 0.5 | nan | 0.833 | nan |
 
 Độ đồng ý giữa các giám khảo (cùng câu trả lời):
 
