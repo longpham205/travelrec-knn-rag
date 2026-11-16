@@ -36,7 +36,7 @@ backend/      logic Python
   api/          FastAPI
   configs/      default.yaml
   tests/
-frontend/     giao diện chatbot, HTML/CSS/JS thuần (ES modules)
+frontend/     giao diện MIỀN, HTML/CSS/JS thuần (khách sạn, gợi ý KNN, trợ lý RAG, lịch trình, admin)
 scripts/      các bước pipeline 01–07
 tools/        công cụ phụ: bộ câu hỏi độc lập, bài chấm cho giám khảo Claude, gộp hồ sơ khách sạn, vẽ sơ đồ
 data/         raw/, processed/, logs/ (không commit) · eval/ (bộ câu hỏi), hotels/ (hồ sơ khách sạn) có commit

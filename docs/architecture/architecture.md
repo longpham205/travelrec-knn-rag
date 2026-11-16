@@ -83,11 +83,12 @@ class MyLLM:
 
 ## Luồng một tin nhắn trên web (chatbot)
 
-Giao diện là một khung chat (`frontend/js/chat.js`). Mỗi tin nhắn gửi kèm ngữ cảnh: thành phố đang nói tới
-(nhớ giữa các lượt) và các khách sạn người dùng đã bấm "Tôi đã ở đây".
+Trang Trợ lý của giao diện MIỀN (`sendChat` trong `frontend/js/app.js`, lời gọi nằm ở `frontend/js/api.js`).
+Mỗi tin nhắn gửi kèm ngữ cảnh: thành phố đang nói tới (nhớ giữa các lượt, lưu theo từng cuộc trò chuyện) và
+các khách sạn người dùng đã lưu yêu thích (♥), dùng làm "đã ở" cho KNN.
 
 ```
-frontend/js/chat.js ──POST /api/chat {message, city, liked, model}──► api/app.py
+frontend/js/app.js ──POST /api/chat {message, city, liked, model}──► api/app.py
    └► services/chat_assistant.py   phân loại bằng từ khoá, không gọi thêm LLM:
         1. nhắc tên một khách sạn  → services/hotel_info.py: trả lời từ hồ sơ khách sạn (LLM chỉ dựa vào hồ sơ)
                                      + khách sạn tương tự theo ItemKNN
