@@ -14,3 +14,7 @@ data/logs/
 
 # File trung gian khi tra hồ sơ khách sạn (đã gộp vào data/hotels/hotel_profiles.jsonl)
 data/hotels/parts/
+
+# Ảnh khách sạn có bản quyền lấy từ trang nguồn: chỉ dùng cục bộ cho bài học, không đưa lên git
+frontend/assets/img/hotels-local/
+frontend/js/assets-local.js
