@@ -5,7 +5,7 @@ Phân loại câu hỏi bằng từ khoá (không gọi thêm LLM) để không 
 """
 
 from backend.core.text import normalize
-from backend.rag.prompts import SYSTEM_PROMPT, build_prompt
+from backend.rag.prompts import OFF_TOPIC_REPLY, SYSTEM_PROMPT, build_prompt
 from backend.rag.retrievers import detect_city
 
 HOTEL_WORDS = ("khách sạn", "khach san", "chỗ ở", "cho o", "chỗ nghỉ", "nhà nghỉ", "lưu trú", "đặt phòng",
@@ -41,6 +41,8 @@ class ChatAssistant:
         # bước tìm kiếm lọc đúng thành phố và LLM hiểu câu hỏi
         question = f"{message} (ở {city})" if city and not mentioned else message
         result = self.advisor.answer(question, None)
+        if OFF_TOPIC_REPLY in result["answer"]:  # câu hỏi không liên quan du lịch: không kèm nguồn, khách sạn
+            return {"intent": "off_topic", "city": city, "answer": OFF_TOPIC_REPLY, "sources": [], "hotels": []}
         hotels = self.recommender.recommend(liked, city, 3, model) if city else []
         result.update(intent="travel", city=city, hotels=hotels)
         return result

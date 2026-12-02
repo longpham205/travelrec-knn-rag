@@ -3,6 +3,7 @@ import pandas as pd
 from fastapi.testclient import TestClient
 
 from backend.api.app import create_app
+from backend.rag.prompts import OFF_TOPIC_REPLY
 from backend.recsys.baselines import MostPop
 from backend.recsys.knn import UserKNN
 from backend.services.hotel_recommender import HotelRecommender
@@ -80,6 +81,16 @@ def test_chat_follow_up_keeps_city_and_new_city_switches():
     assert r["intent"] == "travel" and r["city"] == "Huế" and {h["location"] for h in r["hotels"]} == {"Huế"}
     r = c.post("/api/chat", json={"message": "Đà Lạt có gì chơi?", "city": "Huế"}).json()
     assert adv.questions[-1] == "Đà Lạt có gì chơi?" and r["city"] == "Đà Lạt"
+
+
+def test_chat_off_topic_drops_sources_and_hotels():
+    class OffTopicAdvisor(FakeAdvisor):
+        def answer(self, question, k):
+            return {**super().answer(question, k), "answer": OFF_TOPIC_REPLY}
+
+    r = client(OffTopicAdvisor()).post("/api/chat", json={"message": "Xây nhà ở Huế thế nào?"}).json()
+    assert r["intent"] == "off_topic" and r["answer"] == OFF_TOPIC_REPLY
+    assert r["sources"] == [] and r["hotels"] == []
 
 
 def test_chat_errors():
