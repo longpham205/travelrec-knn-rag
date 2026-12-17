@@ -77,7 +77,7 @@ async card(id){await delay(150);const h=getHotel(id);if(!h)throw Error('Không t
 // Gọi cả 3 mô hình một lần (k=10) để đổi phương pháp, đổi Top-N và bảng so sánh không phải gọi lại
 async recommend(liked,city){const out={};await Promise.all(REC_MODELS.map(async m=>{out[m]=await MienBackend.recommend({liked,city:city||null,k:10,model:m});}));return out;},
 // ctx: cuộc trò chuyện hiện tại, giữ thành phố đang nói tới cho các câu hỏi tiếp nối
-async chat(text,ctx){const r=await MienBackend.chat({message:text,city:ctx.city||null,liked:likedIds(),model:'UserKNN'});ctx.city=r.city||null;return {id:uid('msg'),role:'assistant',kind:'answer',text:r.answer,sources:(r.sources||[]).map(s=>({title:s.title,section:s.section,url:s.url})),hotels:(r.hotels||[]).map(h=>({i:String(h.hotel_id),name:h.name,city:h.location})),vote:null};}
+async chat(text,ctx){const r=await MienBackend.chat({message:text,city:ctx.city||null,hotel:ctx.hotel||null,liked:likedIds(),model:'UserKNN'});ctx.city=r.city||null;ctx.hotel=r.intent==='hotel_info'?r.hotel?.hotel_id||null:null;return {id:uid('msg'),role:'assistant',kind:'answer',text:r.answer,sources:(r.sources||[]).map(s=>({title:s.title,section:s.section,url:s.url})),hotels:(r.hotels||[]).map(h=>({i:String(h.hotel_id),name:h.name,city:h.location})),vote:null};}
 };
 const REC_MODELS=['UserKNN','ItemKNN','MostPop'];
 // Khách sạn yêu thích có trong backend dùng làm "đã ở" cho KNN (id lạ thì backend báo lỗi 404)

@@ -28,6 +28,7 @@ class ChatRequest(BaseModel):
     city: str | None = Field(None, description="thành phố của các lượt trước (ngữ cảnh hội thoại)")
     liked: list[str] = Field(default_factory=list)
     model: str = "UserKNN"
+    hotel: str | None = Field(None, description="khách sạn đang nói tới ở lượt trước")
 
 
 def create_app(recommender, advisor=None, web_dir=None, city_aliases=None, hotel_info=None) -> FastAPI:
@@ -79,7 +80,7 @@ def create_app(recommender, advisor=None, web_dir=None, city_aliases=None, hotel
             raise HTTPException(422, f"Mô hình hợp lệ: {list(recommender.models)}")
         city = req.city if req.city in recommender.cities() else None
         try:
-            return chat.reply(req.message, city, req.liked, req.model)
+            return chat.reply(req.message, city, req.liked, req.model, req.hotel)
         except KeyError as e:
             raise HTTPException(404, str(e.args[0])) from e
         except RuntimeError as e:  # phần tư vấn đang tắt

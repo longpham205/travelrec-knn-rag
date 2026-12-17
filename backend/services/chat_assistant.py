@@ -4,12 +4,31 @@ hay giới thiệu một khách sạn cụ thể (hồ sơ khách sạn).
 Phân loại câu hỏi bằng từ khoá (không gọi thêm LLM) để không tốn quota và luôn giải thích được.
 """
 
+import re
+
 from backend.core.text import normalize
 from backend.rag.prompts import OFF_TOPIC_REPLY, SYSTEM_PROMPT, build_prompt
 from backend.rag.retrievers import detect_city
 
 HOTEL_WORDS = ("khách sạn", "khach san", "chỗ ở", "cho o", "chỗ nghỉ", "nhà nghỉ", "lưu trú", "đặt phòng",
                "resort", "homestay", "hotel", "villa")
+
+
+# Câu hỏi tiếp nối về khách sạn đang nói tới ("khách sạn có món gì", "giá 1 đêm") và câu xin gợi ý nơi khác
+HOTEL_DETAIL_WORDS = ("khách sạn", "khach san", "chỗ này", "nơi này", "ở đây", "phòng", "giá", "đêm", "tiện ích",
+                      "hồ bơi", "bể bơi", "bữa sáng", "nhà hàng", "món", "ăn", "đỗ xe", "wifi", "nhận phòng",
+                      "trả phòng", "đánh giá", "địa chỉ", "sân bay", "bãi biển", "spa", "dịch vụ")
+RECOMMEND_WORDS = ("gợi ý", "khác", "tương tự", "nên ở", "tìm")
+
+
+def has_word(text: str, words) -> bool:
+    """Khớp nguyên từ: "khác" không được khớp vào "khách"."""
+    return any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", text) for w in words)
+
+
+def is_hotel_follow_up(message: str) -> bool:
+    q = normalize(message)
+    return has_word(q, HOTEL_DETAIL_WORDS) and not has_word(q, RECOMMEND_WORDS)
 
 
 def is_hotel_question(message: str) -> bool:
@@ -23,13 +42,18 @@ class ChatAssistant:
         self.recommender, self.advisor, self.hotel_info = recommender, advisor, hotel_info
         self.city_aliases, self.n_hotels = city_aliases, n_hotels
 
-    def reply(self, message: str, city: str | None = None, liked=(), model: str = "UserKNN") -> dict:
-        """city: thành phố của các lượt trước; câu hỏi nhắc thành phố khác thì chuyển sang thành phố đó."""
+    def reply(self, message: str, city: str | None = None, liked=(), model: str = "UserKNN",
+              hotel: str | None = None) -> dict:
+        """city: thành phố của các lượt trước; câu hỏi nhắc thành phố khác thì chuyển sang thành phố đó.
+        hotel: khách sạn đang nói tới ở lượt trước; câu hỏi tiếp nối về nó (giá, món ăn…) trả lời từ hồ sơ."""
         liked = list(liked)
         hotel_id = self.hotel_info.find_in_text(message) if self.hotel_info else None
         if hotel_id:
             return self.about_hotel(hotel_id, message)
         mentioned = detect_city(message, self.city_aliases)
+        if (hotel and self.hotel_info and hotel in self.hotel_info.hotels and not mentioned
+                and is_hotel_follow_up(message)):
+            return self.about_hotel(hotel, f"{message} ({self.hotel_info.hotels[hotel]['name']})")
         city = mentioned or city
         if is_hotel_question(message):
             hotels = self.recommender.recommend(liked, city, self.n_hotels, model)

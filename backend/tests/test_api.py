@@ -128,6 +128,25 @@ def test_chat_about_named_hotel_uses_profile():
     assert r["intent"] == "hotel_info" and "chưa có thông tin" in r["answer"] and r["sources"] == []
 
 
+def test_chat_follow_up_keeps_hotel():
+    class FakeLLM:
+        def generate(self, prompt, system=""):
+            return "Trả lời từ hồ sơ [1]"
+
+    adv = RecordingAdvisor()
+    adv.llm = FakeLLM()
+    c = hotel_client(adv)
+    for message in ("khách sạn có những món ăn gì", "giá thuê 1 đêm là bao nhiêu"):
+        r = c.post("/api/chat", json={"message": message, "city": "Huế", "hotel": "H1"}).json()
+        assert r["intent"] == "hotel_info" and r["hotel"]["hotel_id"] == "H1"
+    r = c.post("/api/chat", json={"message": "gợi ý khách sạn khác", "city": "Huế", "hotel": "H1"}).json()
+    assert r["intent"] == "hotels"
+    r = c.post("/api/chat", json={"message": "Đà Lạt có gì chơi?", "city": "Huế", "hotel": "H1"}).json()
+    assert r["intent"] == "travel" and r["city"] == "Đà Lạt"
+    r = c.post("/api/chat", json={"message": "giá bao nhiêu", "city": "Huế", "hotel": "H9"}).json()
+    assert r["intent"] == "travel"  # khách sạn ngữ cảnh không hợp lệ thì bỏ qua
+
+
 def test_hotel_card_endpoint():
     c = hotel_client()
     card = c.get("/api/hotels/H1/card").json()
