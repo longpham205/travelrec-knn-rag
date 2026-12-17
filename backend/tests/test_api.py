@@ -161,3 +161,16 @@ def test_find_hotel_prefers_profiled_duplicate():
     info = HotelInfo(hotels, [{"hotel_id": "B", "name": "Hôtel Colline Dalat", "found": True}])
     assert info.find_in_text("Colline có hồ bơi không?") == "B"
     assert info.find_in_text("Ăn gì ở Đà Lạt?") is None
+
+
+def test_chat_history_is_logged(tmp_path):
+    import json
+    log_path = tmp_path / "chat_history.jsonl"
+    rec = HotelRecommender(HOTELS, X, {"UserKNN": UserKNN(k=2), "MostPop": MostPop()})
+    c = TestClient(create_app(rec, FakeAdvisor(), chat_log=log_path))
+    c.post("/api/chat", json={"message": "Huế có gì chơi?", "thread": "chat_1"})
+    c.post("/api/chat", json={"message": "Gợi ý khách sạn ở Huế", "thread": "chat_1"})
+    rows = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines()]
+    assert [r["question"] for r in rows] == ["Huế có gì chơi?", "Gợi ý khách sạn ở Huế"]
+    assert rows[0]["thread"] == "chat_1" and rows[0]["intent"] == "travel" and rows[0]["answer"] == "Trả lời [1]"
+    assert rows[0]["sources"] == ["Huế"] and rows[1]["hotels"] and "time" in rows[0] and "latency_s" in rows[0]

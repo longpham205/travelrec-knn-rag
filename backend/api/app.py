@@ -1,9 +1,14 @@
 """Định nghĩa các endpoint. Nhận sẵn các thành phần đã dựng để test được với dữ liệu giả."""
 
+import time
+from datetime import datetime
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from backend.core.io import append_jsonl
 from backend.core.logging import get_logger
 from backend.services.chat_assistant import ChatAssistant
 
@@ -29,9 +34,12 @@ class ChatRequest(BaseModel):
     liked: list[str] = Field(default_factory=list)
     model: str = "UserKNN"
     hotel: str | None = Field(None, description="khách sạn đang nói tới ở lượt trước")
+    thread: str | None = Field(None, max_length=64, description="mã cuộc trò chuyện, chỉ để gom lịch sử")
 
 
-def create_app(recommender, advisor=None, web_dir=None, city_aliases=None, hotel_info=None) -> FastAPI:
+def create_app(recommender, advisor=None, web_dir=None, city_aliases=None, hotel_info=None,
+               chat_log: Path | None = None) -> FastAPI:
+    """chat_log: file JSONL ghi lại mỗi lượt hỏi đáp (không ghi IP); None thì không ghi."""
     app = FastAPI(title="Tư vấn du lịch Việt Nam (KNN + RAG)")
     aliases = city_aliases or {c: [c] for c in recommender.cities()}
     chat = ChatAssistant(recommender, advisor, aliases, hotel_info)
@@ -80,7 +88,8 @@ def create_app(recommender, advisor=None, web_dir=None, city_aliases=None, hotel
             raise HTTPException(422, f"Mô hình hợp lệ: {list(recommender.models)}")
         city = req.city if req.city in recommender.cities() else None
         try:
-            return chat.reply(req.message, city, req.liked, req.model, req.hotel)
+            start = time.perf_counter()
+            result = chat.reply(req.message, city, req.liked, req.model, req.hotel)
         except KeyError as e:
             raise HTTPException(404, str(e.args[0])) from e
         except RuntimeError as e:  # phần tư vấn đang tắt
@@ -88,6 +97,15 @@ def create_app(recommender, advisor=None, web_dir=None, city_aliases=None, hotel
         except Exception as e:  # lỗi từ nhà cung cấp LLM
             log.exception("Lỗi khi gọi LLM")
             raise HTTPException(502, f"LLM lỗi: {type(e).__name__}: {str(e)[:300]}") from e
+        if chat_log is not None:
+            append_jsonl(chat_log, {
+                "time": datetime.now().isoformat(timespec="seconds"), "thread": req.thread,
+                "question": req.message, "intent": result["intent"], "city": result.get("city"),
+                "hotel": (result.get("hotel") or {}).get("hotel_id"), "answer": result["answer"],
+                "sources": [s["title"] for s in result.get("sources", [])],
+                "hotels": [h["name"] for h in result.get("hotels", [])],
+                "latency_s": round(time.perf_counter() - start, 2)})
+        return result
 
     if web_dir is not None:
         @app.middleware("http")

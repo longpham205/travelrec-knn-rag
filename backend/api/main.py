@@ -9,4 +9,5 @@ from backend.services.factory import build_all, build_hotel_info
 recommender, advisor, cfg = build_all()
 app = create_app(recommender, advisor, cfg["paths"]["frontend"],
                  city_aliases={city: info["aliases"] for city, info in cfg["cities"].items()},
-                 hotel_info=build_hotel_info(cfg, recommender))
+                 hotel_info=build_hotel_info(cfg, recommender),
+                 chat_log=cfg["paths"]["logs"] / "chat_history.jsonl")
