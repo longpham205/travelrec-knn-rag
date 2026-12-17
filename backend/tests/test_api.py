@@ -89,8 +89,27 @@ def test_chat_off_topic_drops_sources_and_hotels():
             return {**super().answer(question, k), "answer": OFF_TOPIC_REPLY}
 
     r = client(OffTopicAdvisor()).post("/api/chat", json={"message": "Xây nhà ở Huế thế nào?"}).json()
-    assert r["intent"] == "off_topic" and r["answer"] == OFF_TOPIC_REPLY
+    assert r["intent"] == "off_topic" and r["answer"] == OFF_TOPIC_REPLY  # câu từ chối cũ vẫn nhận ra
     assert r["sources"] == [] and r["hotels"] == []
+
+
+def test_chat_markers_set_intent_and_are_stripped():
+    from backend.rag.prompts import OFF_TOPIC_MARKER, OTHER_PLACE_MARKER, SMALL_TALK_MARKER
+
+    class MarkerAdvisor(FakeAdvisor):
+        def __init__(self, reply):
+            self.reply = reply
+
+        def answer(self, question, k):
+            return {**super().answer(question, k), "answer": self.reply}
+
+    cases = [(OFF_TOPIC_MARKER, "off_topic", "cách nấu phở bò"), (SMALL_TALK_MARKER, "small_talk", "chào bạn"),
+             (OTHER_PLACE_MARKER, "other_place", "Sa Pa có gì chơi?")]
+    for marker, intent, message in cases:
+        adv = MarkerAdvisor(f"{marker} Mình là MIỀN, bạn muốn đi đâu?")
+        r = client(adv).post("/api/chat", json={"message": message, "city": "Huế"}).json()
+        assert r["intent"] == intent and r["answer"] == "Mình là MIỀN, bạn muốn đi đâu?"
+        assert r["sources"] == [] and r["hotels"] == [] and r["city"] == "Huế"
 
 
 def test_chat_errors():
@@ -145,6 +164,29 @@ def test_chat_follow_up_keeps_hotel():
     assert r["intent"] == "travel" and r["city"] == "Đà Lạt"
     r = c.post("/api/chat", json={"message": "giá bao nhiêu", "city": "Huế", "hotel": "H9"}).json()
     assert r["intent"] == "travel"  # khách sạn ngữ cảnh không hợp lệ thì bỏ qua
+    r = c.post("/api/chat", json={"message": "tại sao tôi nên ở khách sạn này", "city": "Huế",
+                                  "hotel": "H1"}).json()
+    assert r["intent"] == "hotel_info" and r["hotel"]["hotel_id"] == "H1"
+
+
+def test_chat_multi_place_question_skips_context_city():
+    adv = RecordingAdvisor()
+    c = client(adv)
+    r = c.post("/api/chat", json={"message": "Đặc sản nổi tiếng của từng khu vực là gì?", "city": "Huế"}).json()
+    assert r["intent"] == "travel" and r["hotels"] == []
+    assert adv.questions[-1] == "Đặc sản nổi tiếng của từng khu vực là gì?"  # không thêm "(ở Huế)"
+    c.post("/api/chat", json={"message": "Còn ăn gì?", "city": "Huế"})
+    assert adv.questions[-1] == "Còn ăn gì? (ở Huế)"  # câu tiếp nối thường vẫn giữ thành phố
+    c.post("/api/chat", json={"message": "còn ăn ở đâu ngon?", "city": "Huế"})
+    assert adv.questions[-1] == "còn ăn ở đâu ngon? (ở Huế)"  # "ở đâu" vẫn là câu trong 1 thành phố
+
+
+def test_system_prompt_keeps_off_topic_and_general_tips():
+    from backend.rag.prompts import GENERAL_TIPS_HEADING, SYSTEM_PROMPT
+    from backend.rag.prompts import OFF_TOPIC_MARKER, OTHER_PLACE_MARKER, SMALL_TALK_MARKER
+    assert all(m in SYSTEM_PROMPT for m in (OFF_TOPIC_MARKER, OTHER_PLACE_MARKER, SMALL_TALK_MARKER))
+    assert GENERAL_TIPS_HEADING == "Kinh nghiệm chung (không có trong tài liệu, nên kiểm tra lại)"
+    assert GENERAL_TIPS_HEADING in SYSTEM_PROMPT
 
 
 def test_hotel_card_endpoint():

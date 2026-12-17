@@ -7,7 +7,8 @@ Phân loại câu hỏi bằng từ khoá (không gọi thêm LLM) để không 
 import re
 
 from backend.core.text import normalize
-from backend.rag.prompts import OFF_TOPIC_REPLY, SYSTEM_PROMPT, build_prompt
+from backend.rag.prompts import (OFF_TOPIC_MARKER, OFF_TOPIC_REPLY, OTHER_PLACE_MARKER, SMALL_TALK_MARKER,
+                                 SYSTEM_PROMPT, build_prompt)
 from backend.rag.retrievers import detect_city
 
 HOTEL_WORDS = ("khách sạn", "khach san", "chỗ ở", "cho o", "chỗ nghỉ", "nhà nghỉ", "lưu trú", "đặt phòng",
@@ -18,7 +19,9 @@ HOTEL_WORDS = ("khách sạn", "khach san", "chỗ ở", "cho o", "chỗ nghỉ"
 HOTEL_DETAIL_WORDS = ("khách sạn", "khach san", "chỗ này", "nơi này", "ở đây", "phòng", "giá", "đêm", "tiện ích",
                       "hồ bơi", "bể bơi", "bữa sáng", "nhà hàng", "món", "ăn", "đỗ xe", "wifi", "nhận phòng",
                       "trả phòng", "đánh giá", "địa chỉ", "sân bay", "bãi biển", "spa", "dịch vụ")
-RECOMMEND_WORDS = ("gợi ý", "khác", "tương tự", "nên ở", "tìm")
+RECOMMEND_WORDS = ("gợi ý", "khác", "tương tự", "tìm")
+# Câu hỏi về nhiều nơi: không lọc theo thành phố đang nhớ, tìm trên toàn bộ tài liệu
+MULTI_PLACE_WORDS = ("từng khu vực", "các khu vực", "từng nơi", "từng thành phố", "các thành phố", "so sánh")
 
 
 def has_word(text: str, words) -> bool:
@@ -29,6 +32,22 @@ def has_word(text: str, words) -> bool:
 def is_hotel_follow_up(message: str) -> bool:
     q = normalize(message)
     return has_word(q, HOTEL_DETAIL_WORDS) and not has_word(q, RECOMMEND_WORDS)
+
+
+# Nhãn LLM đặt ở đầu câu trả lời → intent; các loại này không kèm nguồn và khách sạn
+MARKER_INTENTS = {OFF_TOPIC_MARKER: "off_topic", SMALL_TALK_MARKER: "small_talk", OTHER_PLACE_MARKER: "other_place"}
+
+
+def split_marker(answer: str) -> tuple[str | None, str]:
+    """Tách nhãn khỏi câu trả lời: (intent theo nhãn hoặc None, câu trả lời đã bỏ nhãn)."""
+    intent = None
+    for marker, name in MARKER_INTENTS.items():
+        if marker in answer:
+            intent = intent or name
+            answer = answer.replace(marker, "")
+    if intent is None and OFF_TOPIC_REPLY in answer:  # câu từ chối cũ, viết nguyên văn
+        intent = "off_topic"
+    return intent, answer.strip()
 
 
 def is_hotel_question(message: str) -> bool:
@@ -62,12 +81,15 @@ class ChatAssistant:
         if self.advisor is None:
             raise RuntimeError("Phần tư vấn đang tắt (thiếu tài liệu, API key hoặc thư viện), xem log")
         # Câu hỏi tiếp nối không nhắc thành phố ("còn ăn gì?"): thêm thành phố đang nói tới để
-        # bước tìm kiếm lọc đúng thành phố và LLM hiểu câu hỏi
-        question = f"{message} (ở {city})" if city and not mentioned else message
+        # bước tìm kiếm lọc đúng thành phố và LLM hiểu câu hỏi; câu hỏi về nhiều nơi thì không thêm
+        multi_place = not mentioned and has_word(normalize(message), MULTI_PLACE_WORDS)
+        question = f"{message} (ở {city})" if city and not mentioned and not multi_place else message
         result = self.advisor.answer(question, None)
-        if OFF_TOPIC_REPLY in result["answer"]:  # câu hỏi không liên quan du lịch: không kèm nguồn, khách sạn
-            return {"intent": "off_topic", "city": city, "answer": OFF_TOPIC_REPLY, "sources": [], "hotels": []}
-        hotels = self.recommender.recommend(liked, city, 3, model) if city else []
+        intent, answer = split_marker(result["answer"])
+        if intent:  # ngoài lề, chào hỏi, nơi ngoài 9 thành phố: không kèm nguồn, khách sạn
+            return {"intent": intent, "city": city, "answer": answer, "sources": [], "hotels": []}
+        result["answer"] = answer
+        hotels = self.recommender.recommend(liked, city, 3, model) if city and not multi_place else []
         result.update(intent="travel", city=city, hotels=hotels)
         return result
 
@@ -95,6 +117,7 @@ class ChatAssistant:
             else:
                 doc = self.hotel_info.as_document(hotel_id)
                 answer = self.advisor.llm.generate(build_prompt(question, [doc]), system=SYSTEM_PROMPT)
+                answer = split_marker(answer)[1]
         return {"intent": "hotel_info", "city": card["city"], "answer": answer, "sources": sources,
                 "hotels": card["similar"], "hotel": card}
 
